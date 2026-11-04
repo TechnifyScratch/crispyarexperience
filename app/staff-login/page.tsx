@@ -8,10 +8,10 @@ export default function StaffLoginPage() {
     <main className="staff-login-page">
       <section>
         <Image src="/images/crispy-cones-experiences-logo.webp" alt="Crispy Cones Experiences" width={720} height={377} priority />
-        <p className="eyebrow">Staff access</p>
-        <h1>Admin sign in</h1>
+        <p className="eyebrow">Staff only</p>
+        <h1>Log in</h1>
         <Suspense><AdminLogin /></Suspense>
-        <Link href="/">Return to the hunt</Link>
+        <Link href="/">Back to the hunt</Link>
       </section>
     </main>
   );

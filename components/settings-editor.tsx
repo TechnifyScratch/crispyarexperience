@@ -43,7 +43,7 @@ export function SettingsEditor({ venue }: { venue: VenueSettings }) {
   }
 
   return <main className="admin-content">
-    <div className="admin-heading"><div><p className="eyebrow">Experience controls</p><h1>Settings</h1><p>Store-wide defaults for the Crispy Craig hunt.</p></div></div>
+    <div className="admin-heading"><div><p className="eyebrow">Hunt stuff</p><h1>Settings</h1><p>Basic options for the Crispy Craig hunt.</p></div></div>
     {error && <p className="admin-error" role="alert">{error}</p>}
     <section className="admin-panel theme-setting">
       <div><strong>Admin appearance</strong><small>Saved on this device.</small></div>

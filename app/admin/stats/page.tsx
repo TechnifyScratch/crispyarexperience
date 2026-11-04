@@ -24,7 +24,7 @@ export default async function AdminStatsPage() {
   if (!venue) return <main className="admin-content"><p className="admin-error">Could not load analytics: {venueError?.message ?? "venue not found"}</p></main>;
 
   const { data, error } = await supabase.rpc("admin_play_stats", { p_venue_id: venue.id });
-  if (error || !data) return <main className="admin-content"><div className="admin-heading"><div><p className="eyebrow">Real participation data</p><h1>Player stats</h1></div></div><p className="admin-error">Could not load analytics: {error?.message ?? "no data returned"}. Apply the latest Supabase migration first.</p></main>;
+  if (error || !data) return <main className="admin-content"><div className="admin-heading"><div><p className="eyebrow">People who played</p><h1>Player stats</h1></div></div><p className="admin-error">Could not load analytics: {error?.message ?? "no data returned"}. Apply the latest Supabase migration first.</p></main>;
 
   const raw = data as Partial<PlayStats>;
   const stats: PlayStats = {
@@ -45,7 +45,7 @@ export default async function AdminStatsPage() {
   const generated = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "short", timeZone: venue.timezone }).format(new Date(stats.generatedAt));
 
   return <main className="admin-content analytics-page">
-    <div className="admin-heading"><div><p className="eyebrow">Real participation data</p><h1>Player stats</h1><p>Distinct people who opened an active hunt. Repeat visits by the same account count once per period.</p></div></div>
+    <div className="admin-heading"><div><p className="eyebrow">People who played</p><h1>Player stats</h1><p>One person is counted once in each time range, even if they opened the hunt more than once.</p></div></div>
     <section className="analytics-summary" aria-label="Player totals">
       {cards.map((card) => <article key={card.label}><span>{card.label}</span><strong>{card.value.toLocaleString()}</strong><small>unique {card.value === 1 ? "player" : "players"}</small></article>)}
     </section>
@@ -59,7 +59,7 @@ export default async function AdminStatsPage() {
         </div>)}
       </div>
       {stats.daily.every((item) => item.players === 0) && <p className="analytics-empty">No recorded players in the past 28 days.</p>}
-      <p className="analytics-updated">Calculated from hunt sessions · updated {generated}</p>
+      <p className="analytics-updated">From recorded hunt sessions · updated {generated}</p>
     </section>
   </main>;
 }

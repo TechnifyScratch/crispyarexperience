@@ -1,35 +1,41 @@
 # Crispy Craig AR Hunt
 
-A mobile-only, in-store augmented-reality hunt for Crispy Cones. Guests tap once to enter with an invisible anonymous session, search through their rear camera, and take a private capture to show an employee.
+This is the AR scavenger hunt I made for Crispy Cones. You open it on your phone, look around the store for Craig, and take a picture if you find him. The picture can be shown to an employee when you order.
 
-## Included
+There is also an admin side for hiding Craig, changing the weekly schedule, checking player counts, and leaving notes for the other admins.
 
-- Reference-matched mobile intro, zero-form guest entry, timed camera, and capture flow
-- Self-hosted 8th Wall world tracking (SLAM) with no visible QR codes or floor markers
-- Optimized Craig GLB plus an exact 2D Craig intro asset
-- Supabase roles, row-level security, weekly schedules, date exceptions, placement folders, player sessions, staff notes, and audit records
-- Separate admin overview, real player analytics, placement, schedule, notes, and settings routes
-- Vercel-ready Next.js application
+## What I used
 
-Without Supabase values, the app runs in a local preview flow. Production admin access is never bypassed when Supabase is configured.
+- Next.js
+- Supabase for accounts, settings, schedules, notes, and saved placements
+- the open 8th Wall engine for camera tracking
+- Three.js for the 3D Craig model
+- Vercel for the actual website
 
-## Local setup
+The site still opens without Supabase while working locally, but none of that preview data gets saved. The real admin pages only work for accounts marked as admins in Supabase.
 
-1. Run `npm install`.
-2. Copy `.env.example` to `.env.local` and add the Supabase values.
-3. Apply the SQL files in `supabase/migrations` to the Supabase project in filename order.
-4. Enable Anonymous Sign-Ins in Supabase under Authentication settings.
-5. Run `npm run dev`.
+## Running it locally
 
-The `202609030001_admin_analytics_notes_folders.sql` migration adds the Tests/General placement folders, persistent admin notes, and the protected analytics function. Apply it before using those screens. Player counts come from distinct anonymous Supabase accounts recorded in `hunt_sessions`; no sample analytics are generated.
+1. Run `npm install`
+2. Copy `.env.example` to `.env.local`
+3. Put the Supabase URL and keys in `.env.local`
+4. Run the SQL files in `supabase/migrations` in order
+5. Turn on anonymous sign-ins in Supabase Auth
+6. Run `npm run dev`
 
-Staff use email/password at `/staff-login`; guests never see this screen. For invited staff, set the Supabase **Invite user** email template button URL to:
+The migration named `202609030001_admin_analytics_notes_folders.sql` adds the player stats, notes, and Tests/General placement folders. The stats are made from actual rows in `hunt_sessions`; there is no fake chart data.
+
+## Staff accounts
+
+Staff log in at `/staff-login`. Customers never need that page.
+
+For Supabase invite emails, the button link in the invite template should be:
 
 ```text
 {{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=invite&next=/staff-set-password
 ```
 
-Set Supabase Authentication's Site URL to the production website, send the invitation from Authentication → Users, then grant the invited user the admin role:
+Also set the Supabase Auth Site URL to the real website URL. After someone accepts the invite, this SQL makes them an admin:
 
 ```sql
 update public.profiles p
@@ -39,39 +45,54 @@ where p.id = u.id
   and lower(u.email) in (lower('first@example.com'), lower('second@example.com'));
 ```
 
-## Markerless spatial setup
+## Hiding Craig
 
-In **Admin → Place Craig**, first fill the camera with an existing, permanent, detailed flat area such as a menu, mural, or decorated wall. The browser captures that view as an invisible relocalization landmark. It then displays real SLAM map points; tap one to place Craig on the corresponding 3D plane, adjust his rotation and height, then use the on-model X/Y/Z arrows or the fine-position disclosure for exact world-space offsets. Complete the guided left/stop/right scan to finish. During that sweep the app automatically records additional high-quality natural reference views and stores Craig's transform relative to each one. The player can relocalize from any saved reference, then SLAM keeps Craig at the selected world position while the camera moves. New placements default to the **Tests** folder; choose **General** before saving when the placement is ready for normal use.
+Go to **Admin → Place** on a phone.
 
-Placements created before multi-reference localization was added continue to use their original landmark. Create and activate a new placement to gain the more reliable multi-reference behavior.
+First, point the camera at something permanent with a lot of detail, like a mural, menu, or decorated wall. Do not use a blank wall, TV screen, shiny reflection, chair, or decoration that gets moved around. That first picture is how other phones figure out where they are.
 
-Players scan the same ordinary store area. Craig is rendered only after 8th Wall reports normal SLAM tracking, the landmark pose remains stable across a sustained series of frames, and the live point cloud confirms the saved horizontal support surface. When two saved reference views are visible, their independently calculated Craig positions must agree before he can appear. The support plane validates the saved transform but never moves it. If the references, plane, or world tracking are uncertain, Craig remains hidden and localization restarts instead of guessing. The player is never shown the landmark image, an artificial marker, or a placement puck.
+Once the green map points show up, tap the surface where Craig should stand. You can rotate him and move him on X, Y, and Z. Then follow the left, stop, and right directions. Those extra views give the player more than one way to recognize the area.
 
-The browser accumulates recent high-confidence SLAM points and fits a robust local plane instead of averaging every nearby point. New admin placements cannot advance through the left/right scan until all three natural reference views pass the detail check, and all three must resolve spatially before the placement can be saved. Existing placements do not contain the new surface signature; create a fresh placement to enable strict surface validation on the player side.
+Placements start in the **Tests** folder. Move a finished one to **General** when it is actually ready to use.
 
-If saving reports a bucket or file-type error, run both `202609020001_ar_scan_storage.sql` and `202609020002_placement_snapshots.sql` in the SQL Editor of the same Supabase project used by Vercel. These create the public `ar-maps` bucket, enable JPEG placement references, and install admin-only write policies; deploying to Vercel does not apply Supabase migrations.
+On the player side, Craig stays hidden until:
 
-Avoid blank walls, glossy reflections, digital screens, or movable decor. Test every hiding place on several iPhones and Android phones in the actual restaurant lighting before publishing the public QR code.
+- camera tracking is normal
+- a saved view has stayed steady
+- matching views agree about the same location when more than one is visible
+- real, stable map points make a flat surface directly underneath his feet
 
-The 8th Wall framework is open source, while its distributed SLAM engine is provided under 8th Wall's separate binary-only limited-use license and requires attribution. `npm install` copies that engine into `public/vendor/8thwall` for local development and Vercel builds. The legacy MindAR provider remains available for older saved placements. The original STL remains in `assets/source`; the browser receives a 40,000-face, 0.72 MB GLB from `public/models`.
+If the app is not sure, it shows nothing instead of putting Craig somewhere random. Moving points from people, chairs, trays, and other objects are ignored as much as the browser tracking data allows.
+
+This still needs to be tested in the real store on actual iPhones and Android phones. Desktop testing cannot prove that a hiding spot will track correctly in restaurant lighting.
+
+## If placement uploads fail
+
+Run these two migrations in the same Supabase project used by Vercel:
+
+- `202609020001_ar_scan_storage.sql`
+- `202609020002_placement_snapshots.sql`
+
+They create the `ar-maps` storage bucket and its admin upload rules. A Vercel deploy does not run Supabase migrations for you.
 
 ## Vercel
 
-Import the GitHub repository into Vercel and add the values from `.env.example` in Project Settings → Environment Variables. Vercel provides the HTTPS required for camera access.
+Import the GitHub repo into Vercel and add the values from `.env.example` in the project environment variables. Camera access needs HTTPS, so the Vercel version is the easiest way to test on a phone.
 
-## Admin dev vision
+## Dev vision
 
-Sign in as staff with an **admin** role, then open `/play` during an active hunt (or use **Test with dev vision** in the admin sidebar). The server verifies the signed-in user's profile before starting play. Only verified admins receive **DEV VISION**; URL parameters, browser storage, anonymous guests, and an unconfigured local preview cannot enable it. The existing event schedule and active-placement rules still apply.
+Admins can open `/play` and use the DEV VISION tools. It shows the tracking points, reference matches, surface checks, and common objects the phone can recognize. It is just for debugging. Object boxes do not decide where Craig goes, and regular customers do not download the vision model.
 
-Dev vision starts enabled for admins. The camera overlay provides:
+The camera frames stay on the device. The vision model runs in a local web worker. A saved diagnostics report contains numbers and a stage log, not camera pictures.
 
-- Green boxes with object category, confidence, and short-lived tracking ID. A small COCO-SSD model recognizes 80 common categories, including cups, bottles, vases, and potted plants. It does not recognize every item or identify a particular mug across separate visits.
-- **Details → Label an item** freezes the view so staff can draw a rectangle and name an arbitrary textured item, such as a package. Blue boxes follow that patch's appearance during this session. Relabel after tracking is lost or the viewpoint/appearance changes substantially; this is not persistent object recognition.
-- Green SLAM feature dots, an amber candidate Craig marker, and a green marker after his position passes localization. “Near Craig in view” means image-space proximity to his confirmed projection; it is not a physical distance estimate.
-- World-tracking status and frame rate, first-reference/first-lock timings, reference quality and stability counts, pose resets, reference disagreement, support-plane confidence and height error, and surface-check timeouts. **Save report** downloads these measurements and the recent stage log as JSON, without camera images.
+## Checks I run before pushing
 
-Object labels provide diagnostic context; they do not establish Craig's world position or weaken the existing landmark/surface validation. A relocated cup therefore cannot relocate Craig. This release makes recognition delays observable; faster and more robust in-store localization must be measured on actual phones before tuning those checks.
+```bash
+npm run test:vision
+npm run lint
+npm run build
+```
 
-Inference runs in a dedicated, single-threaded WASM worker, using a reduced camera frame and at most one scan in flight. It pauses when the page is hidden or an item is being labelled. Frames stay on the device; only model weights are downloaded from TensorFlow's model host. `npm install` copies the WASM runtime to `public/vendor/vision`. Guests load neither the diagnostic component nor the detector/model. Turning **DEV VISION OFF** terminates its worker; turning it back on reloads it. Old detection boxes are hidden once the source frame is more than one second old. Diagnostic graphics are excluded from customer captures.
+The original STL is in `assets/source`. The smaller GLB that phones load is in `public/models`.
 
-Run `npm run test:vision` for role-gating, tracking, coordinate alignment, manual-patch, and spatial-diagnostic regression checks. Also run `npm run lint` and `npm run build`. Validate recognition quality, latency, battery use, and moving objects on iPhone/Android hardware at the restaurant; desktop worker timings do not predict phone performance.
+8th Wall's framework is open source, but the SLAM engine package has its own limited-use license and needs the 8th Wall credit left on the camera screen.

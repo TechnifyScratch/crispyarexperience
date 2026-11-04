@@ -19,9 +19,9 @@ export default async function StaffSetPasswordPage() {
     <main className="staff-login-page">
       <section>
         <Image src="/images/crispy-cones-experiences-logo.webp" alt="Crispy Cones Experiences" width={720} height={377} priority />
-        <p className="eyebrow">Staff invitation</p>
-        <h1>Choose a password</h1>
-        <p className="staff-login-note">Setting up access for {data.user.email}</p>
+        <p className="eyebrow">You got invited</p>
+        <h1>Make a password</h1>
+        <p className="staff-login-note">This login is for {data.user.email}</p>
         <SetPasswordForm />
       </section>
     </main>

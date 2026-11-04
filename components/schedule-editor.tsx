@@ -75,10 +75,10 @@ export function ScheduleEditor({ venue, schedules, exceptions: storedExceptions,
 
   return (
     <main className="admin-content">
-      <div className="admin-heading"><div><p className="eyebrow">Event availability</p><h1>Weekly schedule</h1><p>Guests see the hunt only during these local hours.</p></div><button className="admin-primary" disabled={saving} onClick={saveSchedule}>{saved ? <><Check size={18} /> Saved</> : <><Save size={18} /> {saving ? "Saving…" : "Save schedule"}</>}</button></div>
+      <div className="admin-heading"><div><p className="eyebrow">When it runs</p><h1>Weekly schedule</h1><p>The hunt only shows up during these hours.</p></div><button className="admin-primary" disabled={saving} onClick={saveSchedule}>{saved ? <><Check size={18} /> Saved</> : <><Save size={18} /> {saving ? "Saving…" : "Save schedule"}</>}</button></div>
       {error && <p className="admin-error" role="alert">{error}</p>}
       <section className="admin-panel schedule-editor">
-        <div className="timezone-row"><Clock3 size={20} /><div><strong>Restaurant timezone</strong><span>{venue.timezone} · daylight saving handled automatically</span></div></div>
+        <div className="timezone-row"><Clock3 size={20} /><div><strong>Restaurant timezone</strong><span>{venue.timezone} · daylight saving changes automatically</span></div></div>
         {days.map((item, index) => <div className={`day-row ${item.enabled ? "enabled" : ""}`} key={item.weekday}>
           <label className="day-toggle"><input type="checkbox" checked={item.enabled} onChange={(e) => patchDay(index, { enabled: e.target.checked })} /><span />{item.day}</label>
           <div className="time-inputs"><input aria-label={`${item.day} start time`} type="time" value={item.start} disabled={!item.enabled} onChange={(e) => patchDay(index, { start: e.target.value })} /><i>to</i><input aria-label={`${item.day} end time`} type="time" value={item.end} disabled={!item.enabled} onChange={(e) => patchDay(index, { end: e.target.value })} /></div>

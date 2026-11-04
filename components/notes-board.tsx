@@ -32,7 +32,7 @@ export function NotesBoard({ venueId, userId, timezone, notes, loadError }: { ve
   const formatter = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "short", timeZone: timezone });
 
   return <main className="admin-content notes-page">
-    <div className="admin-heading"><div><p className="eyebrow">Staff reference</p><h1>Notes</h1><p>Keep useful reminders for the admin team.</p></div></div>
+    <div className="admin-heading"><div><p className="eyebrow">For the team</p><h1>Notes</h1><p>Write down anything people might need later.</p></div></div>
     {error && <p className="admin-error" role="alert">{error}{loadError ? " Apply the latest Supabase migration first." : ""}</p>}
     <form className="admin-panel note-form" onSubmit={addNote}>
       <label><span>Title</span><input maxLength={120} required value={title} onChange={(event) => { setTitle(event.target.value); setSaved(false); }} placeholder="What is this about?" /></label>
