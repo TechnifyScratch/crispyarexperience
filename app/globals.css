@@ -418,6 +418,182 @@ h1 { margin: 0; font-family: Georgia, 'Times New Roman', serif; font-size: clamp
 
 .intro-start:active { transform: scale(.98); }
 
+/* Start poster */
+.intro-screen {
+  padding: 0;
+  display: grid;
+  grid-template-rows: minmax(580px, 68svh) minmax(240px, 32svh);
+  color: #111;
+  background: #fff;
+}
+
+.intro-hero {
+  min-height: 580px;
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  padding: max(24px, env(safe-area-inset-top)) 22px 0;
+  color: #fff;
+  background: #0d0d0d;
+}
+
+.intro-hero .intro-logo {
+  width: clamp(142px, 39vw, 180px);
+  position: absolute;
+  z-index: 6;
+  top: max(24px, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.intro-hero .intro-craig {
+  width: min(84%, 390px);
+  height: auto;
+  position: absolute;
+  z-index: 2;
+  top: auto;
+  right: -27%;
+  bottom: -11%;
+  left: auto;
+  filter: none;
+  transform: scaleX(-1);
+}
+
+.intro-hero .intro-copy {
+  width: auto;
+  position: absolute;
+  z-index: 4;
+  inset: 0;
+  margin: 0;
+  padding: 0 22px;
+}
+
+.intro-hero .intro-copy h1 {
+  margin: clamp(126px, 17svh, 158px) auto 0;
+  font-size: clamp(57px, 15.6vw, 75px);
+  line-height: .9;
+  letter-spacing: -.07em;
+  text-align: center;
+  transform: none;
+}
+.intro-hero .intro-copy h1 span { display: block; }
+
+.intro-story {
+  width: 56%;
+  position: absolute;
+  left: 22px;
+  bottom: 82px;
+  text-align: center;
+}
+.intro-hero .intro-story p {
+  margin: 0;
+  color: #fff;
+  font-size: clamp(16px, 4.25vw, 20px);
+  line-height: 1.2;
+  letter-spacing: -.025em;
+}
+.intro-hero .intro-story p + p { margin-top: 12px; }
+
+.intro-counter {
+  height: 12px;
+  position: absolute;
+  z-index: 6;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  background: #f2f2f2;
+  box-shadow: 0 -7px 20px rgba(255,255,255,.16);
+}
+
+.intro-sauces {
+  height: 78px;
+  position: absolute;
+  z-index: 7;
+  bottom: 7px;
+  left: 17px;
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+}
+.intro-sauces i {
+  width: 25px;
+  height: 63px;
+  position: relative;
+  display: block;
+  border: 3px solid #201817;
+  border-radius: 6px 6px 8px 8px;
+  background: #8f3e24;
+}
+.intro-sauces i:nth-child(2) { height: 73px; background: #ed2140; }
+.intro-sauces i:nth-child(3) { height: 68px; background: #e09a12; }
+.intro-sauces i::before {
+  content: "";
+  width: 15px;
+  height: 7px;
+  position: absolute;
+  top: -9px;
+  left: 2px;
+  border: 3px solid #201817;
+  border-bottom: 0;
+  border-radius: 3px 3px 0 0;
+  background: #b5b5b5;
+}
+.intro-sauces i::after {
+  content: "";
+  width: 4px;
+  height: 9px;
+  position: absolute;
+  top: -18px;
+  left: 8px;
+  border: 2px solid #201817;
+  border-bottom: 0;
+  background: #d5d5d5;
+  transform: skewX(-8deg);
+}
+
+.intro-action {
+  min-height: 240px;
+  padding: 24px 24px max(24px, env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 24px;
+  color: #111;
+  background: #fff;
+}
+.intro-location {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  font-size: clamp(18px, 5vw, 22px);
+}
+.intro-location svg { width: 29px; height: 29px; stroke-width: 1.8; }
+.intro-accept {
+  min-height: 78px;
+  display: grid;
+  place-items: center;
+  border-radius: 18px;
+  color: #fff;
+  background: #050505;
+  text-decoration: none;
+  font-size: clamp(22px, 6vw, 29px);
+  font-weight: 900;
+  letter-spacing: -.04em;
+  text-align: center;
+}
+.intro-accept:active { transform: scale(.985); }
+
+@media (max-height: 760px) {
+  .intro-screen { grid-template-rows: minmax(510px, 69svh) minmax(210px, 31svh); }
+  .intro-hero { min-height: 510px; }
+  .intro-hero .intro-copy h1 { margin-top: 112px; font-size: clamp(52px, 14vw, 66px); }
+  .intro-story { bottom: 66px; }
+  .intro-action { min-height: 210px; gap: 18px; padding-top: 18px; padding-bottom: max(18px, env(safe-area-inset-bottom)); }
+  .intro-accept { min-height: 68px; }
+}
+
 .black-login { padding: 0; }
 .black-login-card {
   width: min(100%, 480px);
