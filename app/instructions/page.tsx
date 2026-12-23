@@ -22,7 +22,6 @@ export default function InstructionsPage() {
         <Image className="instructions-logo" src="/images/crispy-cones-experiences-logo.webp" alt="Crispy Cones Experiences" width={720} height={377} priority />
 
         <header className="instructions-heading">
-          <p>HOW TO PLAY</p>
           <h1 id="instructions-title">Find Craig in 3 easy steps</h1>
         </header>
 
