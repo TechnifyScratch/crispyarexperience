@@ -1,6 +1,6 @@
 import Image from "next/image";
-import Link from "next/link";
 import { MapPin } from "lucide-react";
+import { ChallengeAcceptButton } from "@/components/challenge-accept-button";
 
 export default function HomePage() {
   return (
@@ -19,7 +19,7 @@ export default function HomePage() {
         </div>
         <div className="intro-action">
           <p className="intro-location"><MapPin aria-hidden="true" />Vancouver, WA</p>
-          <Link className="intro-accept" href="/play">Challenge Accepted!</Link>
+          <ChallengeAcceptButton />
         </div>
       </section>
     </main>

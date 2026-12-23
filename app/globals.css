@@ -512,19 +512,124 @@ h1 { margin: 0; font-family: Georgia, 'Times New Roman', serif; font-size: clamp
 }
 .intro-location svg { width: 29px; height: 29px; stroke-width: 1.8; }
 .intro-accept {
+  width: 100%;
   min-height: 78px;
-  display: grid;
-  place-items: center;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
   border-radius: 18px;
   color: #fff;
   background: #050505;
-  text-decoration: none;
+  cursor: pointer;
+  font-family: inherit;
   font-size: clamp(22px, 6vw, 29px);
   font-weight: 900;
   letter-spacing: -.04em;
   text-align: center;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 160ms ease, box-shadow 160ms ease;
 }
 .intro-accept:active { transform: scale(.985); }
+.intro-accept-content {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+}
+.intro-accept-check {
+  width: 0;
+  height: 30px;
+  overflow: visible;
+  opacity: 0;
+  transform: scale(.35) rotate(-18deg);
+}
+.intro-accept-check circle,
+.intro-accept-check path {
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2.6;
+}
+.intro-accept-check circle { stroke-dasharray: 88; stroke-dashoffset: 88; }
+.intro-accept-check path { stroke-dasharray: 22; stroke-dashoffset: 22; }
+.intro-accept::before {
+  content: "";
+  width: 28%;
+  height: 190%;
+  position: absolute;
+  z-index: 1;
+  top: -45%;
+  left: -42%;
+  transform: rotate(18deg);
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,.46), transparent);
+}
+.intro-accept-spark {
+  width: 7px;
+  height: 7px;
+  position: absolute;
+  z-index: 3;
+  border-radius: 50%;
+  opacity: 0;
+  background: #fff;
+  pointer-events: none;
+}
+.intro-accept-spark-one { --spark-x: -18px; --spark-y: -15px; top: 20%; left: 18%; }
+.intro-accept-spark-two { --spark-x: 18px; --spark-y: -14px; top: 24%; right: 19%; }
+.intro-accept-spark-three { --spark-x: -14px; --spark-y: 15px; bottom: 18%; left: 26%; }
+.intro-accept-spark-four { --spark-x: 15px; --spark-y: 16px; right: 27%; bottom: 20%; }
+.intro-accept.is-accepting {
+  animation: challenge-accept-pop 720ms cubic-bezier(.2,.9,.22,1) both;
+}
+.intro-accept.is-accepting .intro-accept-content { animation: challenge-accept-label 720ms ease both; }
+.intro-accept.is-accepting .intro-accept-check {
+  width: 30px;
+  margin-right: 10px;
+  animation: challenge-check-in 480ms cubic-bezier(.2,1.35,.4,1) 90ms both;
+}
+.intro-accept.is-accepting .intro-accept-check circle,
+.intro-accept.is-accepting .intro-accept-check path { animation: challenge-check-draw 430ms ease-out 120ms forwards; }
+.intro-accept.is-accepting .intro-accept-check path { animation-delay: 250ms; }
+.intro-accept.is-accepting::before { animation: challenge-sweep 620ms ease-out both; }
+.intro-accept.is-accepting .intro-accept-spark { animation: challenge-spark 520ms ease-out both; }
+.intro-accept.is-accepting .intro-accept-spark-two { animation-delay: 30ms; }
+.intro-accept.is-accepting .intro-accept-spark-three { animation-delay: 60ms; }
+.intro-accept.is-accepting .intro-accept-spark-four { animation-delay: 90ms; }
+
+@keyframes challenge-accept-pop {
+  0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(0,0,0,.18); }
+  32% { transform: scale(.965); }
+  62% { transform: scale(1.035); box-shadow: 0 10px 28px rgba(0,0,0,.18); }
+  100% { transform: scale(1); box-shadow: 0 5px 16px rgba(0,0,0,.12); }
+}
+@keyframes challenge-accept-label {
+  0%, 25% { transform: scale(1); }
+  55% { transform: scale(1.04); }
+  100% { transform: scale(1); }
+}
+@keyframes challenge-check-in {
+  from { opacity: 0; transform: scale(.35) rotate(-18deg); }
+  to { opacity: 1; transform: scale(1) rotate(0); }
+}
+@keyframes challenge-check-draw { to { stroke-dashoffset: 0; } }
+@keyframes challenge-sweep { to { left: 118%; } }
+@keyframes challenge-spark {
+  0% { opacity: 0; transform: translate(0, 0) scale(.3); }
+  40% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--spark-x), var(--spark-y)) scale(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .intro-accept,
+  .intro-accept *,
+  .intro-accept::before { animation-duration: 1ms !important; animation-delay: 0ms !important; transition-duration: 1ms !important; }
+}
 
 @media (max-height: 760px) {
   .intro-hero .intro-copy h1 { font-size: clamp(48px, 13.2vw, 62px); }
