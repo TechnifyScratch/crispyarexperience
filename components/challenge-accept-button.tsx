@@ -39,10 +39,6 @@ export function ChallengeAcceptButton() {
         </svg>
         <span>Challenge Accepted!</span>
       </span>
-      <span className="intro-accept-spark intro-accept-spark-one" aria-hidden="true" />
-      <span className="intro-accept-spark intro-accept-spark-two" aria-hidden="true" />
-      <span className="intro-accept-spark intro-accept-spark-three" aria-hidden="true" />
-      <span className="intro-accept-spark intro-accept-spark-four" aria-hidden="true" />
     </button>
   );
 }
