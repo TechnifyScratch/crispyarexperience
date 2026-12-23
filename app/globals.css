@@ -1169,6 +1169,24 @@ h1 { margin: 0; font-family: Georgia, 'Times New Roman', serif; font-size: clamp
   gap: 10px;
 }
 .capture-modal::backdrop { background: #000; }
+
+body:has(:is(.intro-page, .instructions-page, .guest-entry, .ar-page, .closed-page, .legal-page)) {
+  background: #171717;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :is(.intro-page, .instructions-page, .guest-entry, .ar-page, .closed-page, .legal-page),
+  .capture-modal[open],
+  .capture-modal::backdrop {
+    animation: player-screen-fade 180ms ease-out;
+  }
+
+  @keyframes player-screen-fade {
+    from { opacity: .25; }
+    to { opacity: 1; }
+  }
+}
+
 .capture-back { justify-self: start; }
 .capture-caption { text-align: center; }
 .capture-caption h2 { margin: 0; font: 800 23px/1.2 var(--player-sans); }
