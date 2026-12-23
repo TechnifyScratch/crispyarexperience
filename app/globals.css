@@ -475,19 +475,20 @@ h1 { margin: 0; font-family: Georgia, 'Times New Roman', serif; font-size: clamp
 .intro-hero .intro-copy h1 span { display: block; }
 
 .intro-story {
-  width: 56%;
+  width: 60%;
   position: absolute;
   top: 51%;
-  left: 22px;
+  left: 18%;
   bottom: auto;
   text-align: left;
 }
 .intro-hero .intro-story p {
   margin: 0;
   color: #fff;
-  font-size: clamp(13.5px, 3.5vw, 16px);
+  font-size: clamp(15px, 4vw, 18px);
   line-height: 1.25;
   letter-spacing: -.02em;
+  text-shadow: 0 1px 3px #000, 0 0 9px rgba(0,0,0,.7);
 }
 .intro-hero .intro-story p + p { margin-top: 14px; }
 
