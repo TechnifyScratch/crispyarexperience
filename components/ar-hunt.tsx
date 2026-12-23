@@ -5,6 +5,7 @@ import { Camera, Check, Download, LoaderCircle, Share2, X } from "lucide-react";
 import dynamic from "next/dynamic";
 import type { LocalizationDiagnostics } from "@/lib/ar/diagnostics";
 import type { ImagePlacement } from "@/lib/ar/mindar-provider";
+import { vibrate } from "@/lib/haptics";
 import { createBrowserSupabase } from "@/lib/supabase/browser";
 
 const VisionDebug = dynamic(() => import("@/components/vision-debug"), { ssr: false });
@@ -34,6 +35,7 @@ export function ArHunt({ tracking, prizeMessage = "Show this screen when you ord
   const captureCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const rendererCleanupRef = useRef<(() => void) | null>(null);
   const sessionRecordedRef = useRef(false);
+  const targetHapticPlayedRef = useRef(false);
   const combinedCanvasRef = useRef(false);
   const startedRef = useRef(false);
   const diagnosticsRef = useRef<LocalizationDiagnostics | null>(null);
@@ -44,6 +46,12 @@ export function ArHunt({ tracking, prizeMessage = "Show this screen when you ord
   const [capturedUrl, setCapturedUrl] = useState<string | null>(null);
   const [sharing, setSharing] = useState(false);
   const getVisionSource = useCallback(() => combinedCanvasRef.current ? captureCanvasRef.current : captureVideoRef.current, []);
+  const showTarget = useCallback(() => {
+    setTargetVisible(true);
+    if (targetHapticPlayedRef.current) return;
+    targetHapticPlayedRef.current = true;
+    vibrate([28, 45, 70]);
+  }, []);
 
   const startCamera = useCallback(async () => {
     if (cameraState === "starting" || cameraState === "calibrating" || cameraState === "ready") return;
@@ -60,7 +68,7 @@ export function ArHunt({ tracking, prizeMessage = "Show this screen when you ord
             canvas,
             ...tracking,
             onReady: () => { spatialReady = true; setCameraState("ready"); },
-            onLocalized: () => { setLocalizationProgress(1); setTargetVisible(true); },
+            onLocalized: () => { setLocalizationProgress(1); showTarget(); },
             onTrackingLost: () => { setLocalizationProgress(0); setTargetVisible(false); },
             onLocalizationProgress: setLocalizationProgress,
             onDiagnostics: adminDiagnostics ? (snapshot) => { diagnosticsRef.current = snapshot; } : undefined,
@@ -73,7 +81,7 @@ export function ArHunt({ tracking, prizeMessage = "Show this screen when you ord
           return;
         }
         const { mountMindArHunt } = await import("@/lib/ar/mindar-provider");
-        const mounted = await mountMindArHunt({ host: hostRef.current, ...tracking, onLocated: () => setTargetVisible(true), onLost: () => setTargetVisible(false) });
+        const mounted = await mountMindArHunt({ host: hostRef.current, ...tracking, onLocated: showTarget, onLost: () => setTargetVisible(false) });
         captureVideoRef.current = mounted.video;
         captureCanvasRef.current = mounted.canvas;
         rendererCleanupRef.current = mounted.cleanup;
@@ -101,7 +109,7 @@ export function ArHunt({ tracking, prizeMessage = "Show this screen when you ord
     } catch (error) {
       setCameraState(error instanceof DOMException && error.name === "NotAllowedError" ? "denied" : "failed");
     }
-  }, [adminDiagnostics, cameraState, tracking]);
+  }, [adminDiagnostics, cameraState, showTarget, tracking]);
 
   useEffect(() => {
     if (startedRef.current) return;
@@ -162,6 +170,7 @@ export function ArHunt({ tracking, prizeMessage = "Show this screen when you ord
       context.drawImage(overlay, 0, 0);
       addWatermark(context, output.width, output.height, watermark);
       setCapturedUrl(output.toDataURL("image/jpeg", 0.9));
+      vibrate([16, 32, 24]);
       return;
     }
     if (!video || video.videoWidth === 0) return;
@@ -181,6 +190,7 @@ export function ArHunt({ tracking, prizeMessage = "Show this screen when you ord
     context.drawImage(overlay, 0, 0, overlay.width, overlay.height, 0, 0, width, height);
     addWatermark(context, width, height, watermark);
     setCapturedUrl(output.toDataURL("image/jpeg", 0.9));
+    vibrate([16, 32, 24]);
   }, [watermark]);
 
   async function shareCapture() {

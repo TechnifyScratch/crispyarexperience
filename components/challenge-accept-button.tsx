@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { vibrate } from "@/lib/haptics";
 
 export function ChallengeAcceptButton() {
   const router = useRouter();
@@ -19,6 +20,7 @@ export function ChallengeAcceptButton() {
     if (accepting) return;
 
     setAccepting(true);
+    vibrate([18, 40, 28]);
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     timer.current = setTimeout(() => router.push("/play"), reducedMotion ? 150 : 900);
   }
