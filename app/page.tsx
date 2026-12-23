@@ -7,6 +7,7 @@ export default function HomePage() {
     <main className="intro-page">
       <section className="intro-screen" aria-labelledby="hunt-title">
         <div className="intro-hero">
+          <Image className="intro-art" src="/images/crispy-intro-art.webp" alt="" aria-hidden="true" fill sizes="(max-width: 480px) 100vw, 480px" priority />
           <Image className="intro-logo" src="/images/crispy-cones-experiences-logo.webp" alt="Crispy Cones Experiences" width={720} height={377} priority />
           <div className="intro-copy">
             <h1 id="hunt-title">Catch Me<span>if You Can!</span></h1>
@@ -15,9 +16,6 @@ export default function HomePage() {
               <p>If you find me, you’ll get a special surprise when you check out!</p>
             </div>
           </div>
-          <div className="intro-sauces" aria-hidden="true"><i /><i /><i /></div>
-          <Image className="intro-craig" src="/images/crispy-craig.webp" alt="" aria-hidden="true" width={1800} height={1800} priority />
-          <div className="intro-counter" aria-hidden="true" />
         </div>
         <div className="intro-action">
           <p className="intro-location"><MapPin aria-hidden="true" />Vancouver, WA</p>

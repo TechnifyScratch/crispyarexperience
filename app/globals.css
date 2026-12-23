@@ -422,19 +422,25 @@ h1 { margin: 0; font-family: Georgia, 'Times New Roman', serif; font-size: clamp
 .intro-screen {
   padding: 0;
   display: grid;
-  grid-template-rows: minmax(580px, 68svh) minmax(240px, 32svh);
+  grid-template-rows: minmax(560px, 68svh) minmax(240px, 32svh);
   color: #111;
   background: #fff;
 }
 
 .intro-hero {
-  min-height: 580px;
+  min-height: 560px;
   position: relative;
   overflow: hidden;
   isolation: isolate;
   padding: max(24px, env(safe-area-inset-top)) 22px 0;
   color: #fff;
   background: #0d0d0d;
+}
+
+.intro-art {
+  z-index: 1;
+  object-fit: contain;
+  object-position: center bottom;
 }
 
 .intro-hero .intro-logo {
@@ -444,19 +450,6 @@ h1 { margin: 0; font-family: Georgia, 'Times New Roman', serif; font-size: clamp
   top: max(24px, env(safe-area-inset-top));
   left: 50%;
   transform: translateX(-50%);
-}
-
-.intro-hero .intro-craig {
-  width: min(84%, 390px);
-  height: auto;
-  position: absolute;
-  z-index: 2;
-  top: auto;
-  right: -27%;
-  bottom: -11%;
-  left: auto;
-  filter: none;
-  transform: scaleX(-1);
 }
 
 .intro-hero .intro-copy {
@@ -469,87 +462,32 @@ h1 { margin: 0; font-family: Georgia, 'Times New Roman', serif; font-size: clamp
 }
 
 .intro-hero .intro-copy h1 {
-  margin: clamp(126px, 17svh, 158px) auto 0;
-  font-size: clamp(57px, 15.6vw, 75px);
-  line-height: .9;
-  letter-spacing: -.07em;
+  margin: clamp(122px, 16svh, 148px) auto 0;
+  font-family: "VAG Rounded Next", ui-rounded, "SF Pro Rounded", "Avenir Next Rounded", "Arial Rounded MT Bold", Arial, sans-serif;
+  font-size: clamp(52px, 14.2vw, 68px);
+  font-weight: 600;
+  line-height: .94;
+  letter-spacing: -.055em;
   text-align: center;
   transform: none;
 }
 .intro-hero .intro-copy h1 span { display: block; }
 
 .intro-story {
-  width: 56%;
+  width: 52%;
   position: absolute;
   left: 22px;
-  bottom: 82px;
-  text-align: center;
+  bottom: 140px;
+  text-align: left;
 }
 .intro-hero .intro-story p {
   margin: 0;
   color: #fff;
-  font-size: clamp(16px, 4.25vw, 20px);
-  line-height: 1.2;
-  letter-spacing: -.025em;
+  font-size: clamp(15px, 4vw, 18px);
+  line-height: 1.28;
+  letter-spacing: -.02em;
 }
-.intro-hero .intro-story p + p { margin-top: 12px; }
-
-.intro-counter {
-  height: 12px;
-  position: absolute;
-  z-index: 6;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  background: #f2f2f2;
-  box-shadow: 0 -7px 20px rgba(255,255,255,.16);
-}
-
-.intro-sauces {
-  height: 78px;
-  position: absolute;
-  z-index: 7;
-  bottom: 7px;
-  left: 17px;
-  display: flex;
-  align-items: flex-end;
-  gap: 3px;
-}
-.intro-sauces i {
-  width: 25px;
-  height: 63px;
-  position: relative;
-  display: block;
-  border: 3px solid #201817;
-  border-radius: 6px 6px 8px 8px;
-  background: #8f3e24;
-}
-.intro-sauces i:nth-child(2) { height: 73px; background: #ed2140; }
-.intro-sauces i:nth-child(3) { height: 68px; background: #e09a12; }
-.intro-sauces i::before {
-  content: "";
-  width: 15px;
-  height: 7px;
-  position: absolute;
-  top: -9px;
-  left: 2px;
-  border: 3px solid #201817;
-  border-bottom: 0;
-  border-radius: 3px 3px 0 0;
-  background: #b5b5b5;
-}
-.intro-sauces i::after {
-  content: "";
-  width: 4px;
-  height: 9px;
-  position: absolute;
-  top: -18px;
-  left: 8px;
-  border: 2px solid #201817;
-  border-bottom: 0;
-  background: #d5d5d5;
-  transform: skewX(-8deg);
-}
+.intro-hero .intro-story p + p { margin-top: 14px; }
 
 .intro-action {
   min-height: 240px;
@@ -588,8 +526,8 @@ h1 { margin: 0; font-family: Georgia, 'Times New Roman', serif; font-size: clamp
 @media (max-height: 760px) {
   .intro-screen { grid-template-rows: minmax(510px, 69svh) minmax(210px, 31svh); }
   .intro-hero { min-height: 510px; }
-  .intro-hero .intro-copy h1 { margin-top: 112px; font-size: clamp(52px, 14vw, 66px); }
-  .intro-story { bottom: 66px; }
+  .intro-hero .intro-copy h1 { margin-top: 108px; font-size: clamp(48px, 13.2vw, 62px); }
+  .intro-story { bottom: 110px; }
   .intro-action { min-height: 210px; gap: 18px; padding-top: 18px; padding-bottom: max(18px, env(safe-area-inset-bottom)); }
   .intro-accept { min-height: 68px; }
 }
