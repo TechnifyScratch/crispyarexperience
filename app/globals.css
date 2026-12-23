@@ -465,7 +465,7 @@ h1 { margin: 0; font-family: Georgia, 'Times New Roman', serif; font-size: clamp
 .intro-hero .intro-copy h1 {
   margin: clamp(118px, 31vw, 149px) auto 0;
   font-family: "VAG Rounded Next", ui-rounded, "SF Pro Rounded", "Avenir Next Rounded", "Arial Rounded MT Bold", Arial, sans-serif;
-  font-size: clamp(52px, 14.2vw, 68px);
+  font-size: clamp(58px, 15.8vw, 74px);
   font-weight: 600;
   line-height: .94;
   letter-spacing: -.055em;
@@ -475,17 +475,17 @@ h1 { margin: 0; font-family: Georgia, 'Times New Roman', serif; font-size: clamp
 .intro-hero .intro-copy h1 span { display: block; }
 
 .intro-story {
-  width: 60%;
+  width: 66%;
   position: absolute;
-  top: 51%;
-  left: 18%;
+  top: 54%;
+  left: 14%;
   bottom: auto;
   text-align: left;
 }
 .intro-hero .intro-story p {
   margin: 0;
   color: #fff;
-  font-size: clamp(15px, 4vw, 18px);
+  font-size: clamp(17px, 4.5vw, 20px);
   line-height: 1.25;
   letter-spacing: -.02em;
   text-shadow: 0 1px 3px #000, 0 0 9px rgba(0,0,0,.7);
