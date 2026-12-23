@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Camera, Check, Download, LoaderCircle, Share2, X } from "lucide-react";
+import { Camera, ChevronLeft, Download, LoaderCircle, Share2 } from "lucide-react";
 import dynamic from "next/dynamic";
 import type { LocalizationDiagnostics } from "@/lib/ar/diagnostics";
 import type { ImagePlacement } from "@/lib/ar/mindar-provider";
@@ -27,7 +27,7 @@ function formatElapsed(totalSeconds: number) {
   return `${hours}:${minutes}:${seconds}`;
 }
 
-export function ArHunt({ tracking, prizeMessage = "Show this screen when you order.", watermark = true, venueId, placementId, adminDiagnostics = false }: ArHuntProps) {
+export function ArHunt({ tracking, prizeMessage, watermark = true, venueId, placementId, adminDiagnostics = false }: ArHuntProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const overlayRef = useRef<HTMLCanvasElement>(null);
@@ -44,7 +44,17 @@ export function ArHunt({ tracking, prizeMessage = "Show this screen when you ord
   const [localizationProgress, setLocalizationProgress] = useState(0);
   const [elapsed, setElapsed] = useState(0);
   const [capturedUrl, setCapturedUrl] = useState<string | null>(null);
+  const [photoOpen, setPhotoOpen] = useState(false);
+  const photoDialogRef = useRef<HTMLDialogElement>(null);
   const [sharing, setSharing] = useState(false);
+  const customPrizeMessage = prizeMessage &&
+    prizeMessage !== "Show this capture when you order for a surprise!" &&
+    prizeMessage !== "Show this screen when you order." ? prizeMessage : null;
+
+  useEffect(() => {
+    const dialog = photoDialogRef.current;
+    if (photoOpen && dialog && !dialog.open) dialog.showModal();
+  }, [photoOpen]);
   const getVisionSource = useCallback(() => combinedCanvasRef.current ? captureCanvasRef.current : captureVideoRef.current, []);
   const showTarget = useCallback(() => {
     setTargetVisible(true);
@@ -170,6 +180,7 @@ export function ArHunt({ tracking, prizeMessage = "Show this screen when you ord
       context.drawImage(overlay, 0, 0);
       addWatermark(context, output.width, output.height, watermark);
       setCapturedUrl(output.toDataURL("image/jpeg", 0.9));
+      setPhotoOpen(true);
       vibrate([16, 32, 24]);
       return;
     }
@@ -190,6 +201,7 @@ export function ArHunt({ tracking, prizeMessage = "Show this screen when you ord
     context.drawImage(overlay, 0, 0, overlay.width, overlay.height, 0, 0, width, height);
     addWatermark(context, width, height, watermark);
     setCapturedUrl(output.toDataURL("image/jpeg", 0.9));
+    setPhotoOpen(true);
     vibrate([16, 32, 24]);
   }, [watermark]);
 
@@ -216,17 +228,23 @@ export function ArHunt({ tracking, prizeMessage = "Show this screen when you ord
         {(cameraState === "denied" || cameraState === "unavailable" || cameraState === "failed") && <div className="camera-message error-card"><Camera size={30} /><strong>{cameraState === "failed" ? "The hunt couldn't start" : cameraState === "unavailable" ? "Camera is unavailable" : "Camera access is needed"}</strong><span>{cameraState === "failed" ? "Check your connection and try again. If the issue continues, reopen the hunt in your phone's browser." : cameraState === "unavailable" ? "Open the hunt in your phone's browser using the secure website link." : "Allow camera access in your browser settings, then try again."}</span><button onClick={startCamera}>Try again</button></div>}
         {adminDiagnostics && <VisionDebug getSource={getVisionSource} diagnostics={diagnosticsRef} cameraState={cameraState} provider={tracking?.provider} />}
       </div>
-      <button className="capture-button" disabled={cameraState !== "ready"} onClick={takeCapture}><Camera size={34} /> Capture</button>
+      <div className="hunt-photo-actions">
+        <button className="capture-button" disabled={cameraState !== "ready"} onClick={takeCapture}><Camera size={28} /> Capture</button>
+        {capturedUrl && <button className="last-photo-button" onClick={() => setPhotoOpen(true)}>Last photo</button>}
+      </div>
       {tracking?.provider === "8thwall" && (cameraState === "starting" || cameraState === "calibrating") && !adminDiagnostics && <div className="spatial-preflight"><LoaderCircle className="spin" size={30} /><strong>Preparing the hunt…</strong><span>Checking camera and spatial tracking.</span></div>}
-      {capturedUrl && (
-        <div className="capture-modal" role="dialog" aria-modal="true" aria-label="Your capture">
+      {photoOpen && capturedUrl && (
+        <dialog className="capture-modal" ref={photoDialogRef} onClose={() => setPhotoOpen(false)} aria-labelledby="capture-title">
+          <button className="capture-back" onClick={() => photoDialogRef.current?.close()}><ChevronLeft aria-hidden="true" size={22} /> Back to hunt</button>
+          <div className="capture-caption">
+            <h2 id="capture-title">Show this at the counter</h2>
+            <p>{customPrizeMessage ?? "Found Craig? Show your picture when you order."}</p>
+          </div>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={capturedUrl} alt="Your Crispy Craig hunt capture" />
-          <button className="capture-close" onClick={() => setCapturedUrl(null)} aria-label="Close capture"><X size={24} /></button>
-          <div className="capture-proof"><Check size={20} /><div><strong>Capture ready</strong><span>{prizeMessage}</span></div></div>
           <button className="share-button" onClick={shareCapture} disabled={sharing}>{sharing ? <LoaderCircle className="spin" /> : <Share2 size={20} />} Save or share</button>
           <a className="download-fallback" download="crispy-craig-capture.jpg" href={capturedUrl}><Download size={16} /> Download capture</a>
-        </div>
+        </dialog>
       )}
     </main>
   );

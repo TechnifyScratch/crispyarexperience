@@ -10,8 +10,8 @@ export const metadata: Metadata = {
 
 const steps = [
   { icon: ShieldCheck, title: "Tap Allow", text: "This lets the hunt use your camera." },
-  { icon: ScanSearch, title: "Look around slowly", text: "Point your phone around the store." },
-  { icon: Camera, title: "Find Craig and Capture", text: "Take a picture and show an employee." },
+  { icon: ScanSearch, title: "Look for Craig", text: "Move your phone slowly to look around." },
+  { icon: Camera, title: "Tap Capture", text: "Show your picture at the counter when you order." },
 ];
 
 export default function InstructionsPage() {
