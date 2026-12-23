@@ -579,6 +579,130 @@ h1 { margin: 0; font-family: Georgia, 'Times New Roman', serif; font-size: clamp
   .intro-accept { min-height: 68px; }
 }
 
+.instructions-page {
+  min-height: 100svh;
+  color: #fff;
+  background: #0b0b0b;
+}
+.instructions-screen {
+  width: min(100%, 480px);
+  min-height: 100svh;
+  margin: auto;
+  padding: max(18px, env(safe-area-inset-top)) 24px max(22px, env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+}
+.instructions-back {
+  width: fit-content;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  color: rgba(255,255,255,.72);
+  text-decoration: none;
+  font-size: 15px;
+  font-weight: 700;
+}
+.instructions-back svg { width: 20px; height: 20px; }
+.instructions-logo {
+  width: 142px;
+  height: auto;
+  margin: 8px auto 0;
+}
+.instructions-heading { margin-top: clamp(22px, 4.5svh, 38px); }
+.instructions-heading p {
+  margin: 0 0 7px;
+  color: rgba(255,255,255,.6);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: .16em;
+}
+.instructions-heading h1 {
+  max-width: 360px;
+  margin: 0;
+  color: #fff;
+  font-family: "VAG Rounded Next", ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", Arial, sans-serif;
+  font-size: clamp(34px, 9.5vw, 44px);
+  font-weight: 700;
+  line-height: .98;
+  letter-spacing: -.045em;
+}
+.instructions-list {
+  margin: clamp(24px, 5svh, 42px) 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0;
+  list-style: none;
+}
+.instructions-list li {
+  min-height: 88px;
+  padding: 12px 0;
+  display: grid;
+  grid-template-columns: 62px 1fr;
+  align-items: center;
+  gap: 15px;
+  border-top: 1px solid rgba(255,255,255,.18);
+}
+.instructions-list li:last-child { border-bottom: 1px solid rgba(255,255,255,.18); }
+.instructions-icon {
+  width: 58px;
+  height: 58px;
+  position: relative;
+  display: grid;
+  place-items: center;
+  border: 2px solid #fff;
+  border-radius: 50%;
+}
+.instructions-icon svg { width: 28px; height: 28px; stroke-width: 2.1; }
+.instructions-icon b {
+  width: 22px;
+  height: 22px;
+  position: absolute;
+  right: -5px;
+  bottom: -3px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: #111;
+  background: #fff;
+  font-size: 13px;
+}
+.instructions-list li > span:last-child { display: grid; gap: 4px; }
+.instructions-list strong { font-size: 20px; line-height: 1.1; }
+.instructions-list small { color: rgba(255,255,255,.68); font-size: 15px; line-height: 1.3; }
+.instructions-safety {
+  margin: 16px 0 18px;
+  color: rgba(255,255,255,.72);
+  font-size: 15px;
+  font-weight: 700;
+  text-align: center;
+}
+.instructions-start {
+  min-height: 70px;
+  margin-top: auto;
+  display: grid;
+  place-items: center;
+  border-radius: 18px;
+  color: #0b0b0b;
+  background: #fff;
+  text-decoration: none;
+  font-size: 24px;
+  font-weight: 900;
+  letter-spacing: -.035em;
+}
+.instructions-start:active { transform: scale(.985); }
+
+@media (max-height: 720px) {
+  .instructions-logo { width: 116px; margin-top: 0; }
+  .instructions-heading { margin-top: 14px; }
+  .instructions-heading h1 { font-size: 32px; }
+  .instructions-list { margin-top: 15px; }
+  .instructions-list li { min-height: 76px; padding: 8px 0; }
+  .instructions-icon { width: 50px; height: 50px; }
+  .instructions-icon svg { width: 24px; height: 24px; }
+  .instructions-safety { margin: 10px 0 12px; }
+  .instructions-start { min-height: 62px; }
+}
+
 .black-login { padding: 0; }
 .black-login-card {
   width: min(100%, 480px);

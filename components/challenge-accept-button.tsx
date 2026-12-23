@@ -10,7 +10,7 @@ export function ChallengeAcceptButton() {
   const [accepting, setAccepting] = useState(false);
 
   useEffect(() => {
-    router.prefetch("/play");
+    router.prefetch("/instructions");
     return () => {
       if (timer.current) clearTimeout(timer.current);
     };
@@ -22,7 +22,7 @@ export function ChallengeAcceptButton() {
     setAccepting(true);
     vibrate([18, 40, 28]);
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    timer.current = setTimeout(() => router.push("/play"), reducedMotion ? 150 : 900);
+    timer.current = setTimeout(() => router.push("/instructions"), reducedMotion ? 150 : 900);
   }
 
   return (
