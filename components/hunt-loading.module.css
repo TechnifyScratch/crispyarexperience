@@ -7,55 +7,21 @@
 }
 
 .cone {
-  position: relative;
-  width: 64px;
+  width: 44px;
   height: 84px;
+  /* Crop the cone mark out of the full Experiences logo. */
+  background: url("/images/crispy-cones-experiences-logo.webp") -3.6px -10px / 187.2px 98px no-repeat;
 }
-
-.cone i {
-  position: absolute;
-  inset-inline: 0;
-  margin-inline: auto;
-}
-
-.waffle {
-  top: 38px;
-  width: 40px;
-  height: 44px;
-  background: repeating-linear-gradient(-23deg, #d69149 0 7px, #edae65 7px 10px);
-  clip-path: polygon(0 0, 100% 0, 55% 100%, 45% 100%);
-}
-
-.swirlBase, .swirlMiddle, .swirlTip { background: #fff1df; }
-.swirlBase { top: 25px; width: 53px; height: 21px; border-radius: 55% 50% 35% 36%; }
-.swirlMiddle { top: 14px; width: 40px; height: 17px; border-radius: 60% 55% 35% 30%; }
-.swirlTip { top: 4px; width: 24px; height: 15px; border-radius: 90% 10% 44% 35%; }
 
 @media (prefers-reduced-motion: no-preference) {
-  .cone i { animation-duration: 1.5s; animation-timing-function: ease-out; animation-iteration-count: infinite; animation-fill-mode: both; }
-  .waffle { animation-name: stack; }
-  .swirlBase { animation-name: stack-base; }
-  .swirlMiddle { animation-name: stack-middle; }
-  .swirlTip { animation-name: stack-tip; }
+  .cone { animation: build-cone 1.6s ease-in-out infinite both; }
 
-  @keyframes stack {
-    0% { opacity: 0; transform: translateY(5px); }
-    15%, 87% { opacity: 1; transform: translateY(0); }
-    100% { opacity: 0; }
-  }
-  @keyframes stack-base {
-    0%, 16% { opacity: 0; transform: translateY(-5px); }
-    29%, 87% { opacity: 1; transform: translateY(0); }
-    100% { opacity: 0; }
-  }
-  @keyframes stack-middle {
-    0%, 28% { opacity: 0; transform: translateY(-5px); }
-    41%, 87% { opacity: 1; transform: translateY(0); }
-    100% { opacity: 0; }
-  }
-  @keyframes stack-tip {
-    0%, 40% { opacity: 0; transform: translateY(-5px); }
-    53%, 87% { opacity: 1; transform: translateY(0); }
-    100% { opacity: 0; }
+  @keyframes build-cone {
+    0% { clip-path: inset(100% 0 0); opacity: 0; }
+    20%, 25% { clip-path: inset(49% 0 0); opacity: 1; }
+    36%, 41% { clip-path: inset(37% 0 0); }
+    51%, 56% { clip-path: inset(24% 0 0); }
+    69%, 90% { clip-path: inset(0); opacity: 1; }
+    100% { clip-path: inset(0); opacity: 0; }
   }
 }
