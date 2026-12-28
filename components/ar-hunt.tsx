@@ -6,6 +6,7 @@ import dynamic from "next/dynamic";
 import type { LocalizationDiagnostics } from "@/lib/ar/diagnostics";
 import type { ImagePlacement } from "@/lib/ar/mindar-provider";
 import { vibrate } from "@/lib/haptics";
+import { captureLogoSrc, stampCapture } from "@/lib/ar/capture-watermark";
 import { createBrowserSupabase } from "@/lib/supabase/browser";
 
 const VisionDebug = dynamic(() => import("@/components/vision-debug"), { ssr: false });
@@ -33,6 +34,7 @@ export function ArHunt({ tracking, prizeMessage, watermark = true, venueId, plac
   const overlayRef = useRef<HTMLCanvasElement>(null);
   const captureVideoRef = useRef<HTMLVideoElement | null>(null);
   const captureCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const captureLogoRef = useRef<HTMLImageElement | null>(null);
   const rendererCleanupRef = useRef<(() => void) | null>(null);
   const sessionRecordedRef = useRef(false);
   const targetHapticPlayedRef = useRef(false);
@@ -165,11 +167,20 @@ export function ArHunt({ tracking, prizeMessage, watermark = true, venueId, plac
     };
   }, []);
 
+  useEffect(() => {
+    if (!watermark) return;
+    const logo = new Image();
+    logo.src = captureLogoSrc;
+    captureLogoRef.current = logo;
+    return () => { captureLogoRef.current = null; };
+  }, [watermark]);
+
   const takeCapture = useCallback(() => {
     const video = captureVideoRef.current;
     const overlay = captureCanvasRef.current;
     const frame = hostRef.current;
     if (!overlay || !frame) return;
+    const capturedAt = new Date();
     if (combinedCanvasRef.current) {
       if (!overlay.width || !overlay.height) return;
       const output = document.createElement("canvas");
@@ -178,7 +189,7 @@ export function ArHunt({ tracking, prizeMessage, watermark = true, venueId, plac
       const context = output.getContext("2d");
       if (!context) return;
       context.drawImage(overlay, 0, 0);
-      addWatermark(context, output.width, output.height, watermark);
+      if (watermark) stampCapture(context, capturedAt, captureLogoRef.current);
       setCapturedUrl(output.toDataURL("image/jpeg", 0.9));
       setPhotoOpen(true);
       vibrate([16, 32, 24]);
@@ -199,7 +210,7 @@ export function ArHunt({ tracking, prizeMessage, watermark = true, venueId, plac
     else { sh = width / viewRatio; sy = (height - sh) / 2; }
     context.drawImage(video, sx, sy, sw, sh, 0, 0, width, height);
     context.drawImage(overlay, 0, 0, overlay.width, overlay.height, 0, 0, width, height);
-    addWatermark(context, width, height, watermark);
+    if (watermark) stampCapture(context, capturedAt, captureLogoRef.current);
     setCapturedUrl(output.toDataURL("image/jpeg", 0.9));
     setPhotoOpen(true);
     vibrate([16, 32, 24]);
@@ -248,18 +259,4 @@ export function ArHunt({ tracking, prizeMessage, watermark = true, venueId, plac
       )}
     </main>
   );
-}
-
-function addWatermark(context: CanvasRenderingContext2D, width: number, height: number, enabled: boolean) {
-  if (!enabled) return;
-  const pad = Math.round(width * 0.04);
-  const boxHeight = Math.max(46, Math.round(width * 0.067));
-  const boxWidth = Math.max(210, Math.round(width * 0.28));
-  context.fillStyle = "rgba(0,0,0,.68)";
-  context.beginPath();
-  context.roundRect(pad, height - pad - boxHeight, boxWidth, boxHeight, boxHeight / 3);
-  context.fill();
-  context.fillStyle = "white";
-  context.font = `700 ${Math.max(17, Math.round(width * 0.025))}px Arial`;
-  context.fillText("Crispy Craig Hunt", pad + boxHeight * 0.28, height - pad - boxHeight * 0.38);
 }
