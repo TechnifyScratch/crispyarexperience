@@ -21,33 +21,30 @@ export function stampCapture(context: CanvasRenderingContext2D, capturedAt: Date
   context.save();
   context.scale(unit, unit);
   context.translate(14, height / unit - 96);
-  context.fillStyle = "#111";
+  context.fillStyle = "rgba(0, 0, 0, 0.42)";
   context.beginPath();
-  context.roundRect(0, 0, 316, 82, 8);
+  context.roundRect(0, 0, 306, 82, 22);
   context.fill();
 
-  context.fillStyle = "#efbb79";
-  context.fillRect(13, 13, 2, 56);
-  context.fillRect(118, 13, 1, 56);
+  context.fillStyle = "#fff";
+  context.shadowColor = "rgba(0, 0, 0, 0.65)";
+  context.shadowBlur = 3 * unit;
 
   if (logo?.complete && logo.naturalWidth) {
     const logoWidth = 84;
     const logoHeight = logoWidth * logo.naturalHeight / logo.naturalWidth;
-    context.drawImage(logo, 23, (82 - logoHeight) / 2, logoWidth, logoHeight);
+    context.drawImage(logo, 18, (82 - logoHeight) / 2, logoWidth, logoHeight);
   } else {
-    context.fillStyle = "#fff";
     context.font = "bold 16px Georgia";
-    context.fillText("CRISPY", 24, 38);
-    context.fillText("CONES", 24, 56);
+    context.fillText("CRISPY", 18, 38);
+    context.fillText("CONES", 18, 56);
   }
 
   context.font = "bold 11px Arial";
-  context.fillStyle = "#efbb79";
-  context.fillText("CRISPY CRAIG HUNT", 130, 22);
-  context.fillStyle = "#fff";
+  context.fillText("CRISPY CRAIG HUNT", 114, 22);
   context.font = "12px Arial";
-  context.fillText(timestampFormatter.format(capturedAt), 130, 43, 174);
+  context.fillText(timestampFormatter.format(capturedAt), 114, 43, 174);
   context.font = "bold 12px monospace";
-  context.fillText(`PHOTO ${code.slice(0, 4)}-${code.slice(4)}`, 130, 64);
+  context.fillText(`PHOTO ${code.slice(0, 4)}-${code.slice(4)}`, 114, 64);
   context.restore();
 }
