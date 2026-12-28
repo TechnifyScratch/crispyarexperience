@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { Camera, ChevronLeft, ScanSearch, ShieldCheck } from "lucide-react";
+import { HuntWarmup } from "@/components/hunt-warmup";
 
 export const metadata: Metadata = {
   title: "How to Play | Crispy Cones",
@@ -17,6 +18,7 @@ const steps = [
 export default function InstructionsPage() {
   return (
     <main className="instructions-page">
+      <HuntWarmup />
       <section className="instructions-screen" aria-labelledby="instructions-title">
         <Link className="instructions-back" href="/"><ChevronLeft aria-hidden="true" /> Back</Link>
         <Image className="instructions-logo" src="/images/crispy-cones-experiences-logo.webp" alt="Crispy Cones Experiences" width={720} height={377} priority />

@@ -94,13 +94,17 @@ type TargetDefinition = {
 function loadRuntime() {
   if (window.XR8) return Promise.resolve(window.XR8);
   if (window.__crispy8thWallLoading) return window.__crispy8thWallLoading;
-  window.__crispy8thWallLoading = new Promise<XR8Runtime>((resolve, reject) => {
+  const loading = new Promise<XR8Runtime>((resolve, reject) => {
     window.THREE = THREE;
     const existing = document.querySelector<HTMLScriptElement>("script[data-crispy-8thwall]");
     const script = existing ?? document.createElement("script");
-    const finish = () => window.XR8 ? resolve(window.XR8) : reject(new Error("8th Wall did not initialize."));
+    const fail = (message: string) => {
+      script.remove();
+      reject(new Error(message));
+    };
+    const finish = () => window.XR8 ? resolve(window.XR8) : fail("8th Wall did not initialize.");
     script.addEventListener("load", finish, { once: true });
-    script.addEventListener("error", () => reject(new Error("The spatial tracking engine could not load.")), { once: true });
+    script.addEventListener("error", () => fail("The spatial tracking engine could not load."), { once: true });
     if (!existing) {
       script.src = "/vendor/8thwall/xr.js";
       script.async = true;
@@ -110,7 +114,15 @@ function loadRuntime() {
       document.head.appendChild(script);
     }
   });
+  window.__crispy8thWallLoading = loading.catch((error: unknown) => {
+    delete window.__crispy8thWallLoading;
+    throw error;
+  });
   return window.__crispy8thWallLoading;
+}
+
+export async function warmEighthWall() {
+  await loadRuntime();
 }
 
 async function createCraig() {

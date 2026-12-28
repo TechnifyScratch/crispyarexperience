@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { LoaderCircle } from "lucide-react";
+import { HuntLoading } from "@/components/hunt-loading";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createBrowserSupabase } from "@/lib/supabase/browser";
@@ -32,7 +32,7 @@ export function AnonymousEntry() {
   return (
     <main className="guest-entry">
       <Image src="/images/crispy-cones-experiences-logo.webp" alt="Crispy Cones Experiences" width={720} height={377} priority />
-      {error ? <><p>We couldn’t start the hunt.</p><button onClick={enter}>Try again</button></> : <><LoaderCircle className="spin" /><p>Opening the camera…</p></>}
+      {error ? <><p>We couldn’t start the hunt.</p><button onClick={enter}>Try again</button></> : <HuntLoading />}
     </main>
   );
 }

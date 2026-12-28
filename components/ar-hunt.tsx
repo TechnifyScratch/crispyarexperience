@@ -7,6 +7,7 @@ import type { LocalizationDiagnostics } from "@/lib/ar/diagnostics";
 import type { ImagePlacement } from "@/lib/ar/mindar-provider";
 import { vibrate } from "@/lib/haptics";
 import { captureLogoSrc, stampCapture } from "@/lib/ar/capture-watermark";
+import { HuntLoading } from "@/components/hunt-loading";
 import { createBrowserSupabase } from "@/lib/supabase/browser";
 
 const VisionDebug = dynamic(() => import("@/components/vision-debug"), { ssr: false });
@@ -235,7 +236,7 @@ export function ArHunt({ tracking, prizeMessage, watermark = true, venueId, plac
         <canvas ref={overlayRef} className={`ar-overlay ${tracking && tracking.provider !== "8thwall" ? "provider-placeholder" : ""}`} />
         {tracking && cameraState === "ready" && !targetVisible && <div className="scan-prompt">{localizationProgress > 0 ? `Recognizing the area… ${Math.round(localizationProgress * 100)}%` : "Look around slowly…"}</div>}
         {tracking?.provider === "8thwall" && <a className="eighthwall-credit" href="https://www.8thwall.org/" target="_blank" rel="noreferrer">Powered by 8th Wall</a>}
-        {cameraState === "starting" && tracking?.provider !== "8thwall" && <div className="camera-message"><LoaderCircle className="spin" size={28} /><strong>Starting your camera…</strong></div>}
+        {cameraState === "starting" && tracking?.provider !== "8thwall" && <div className="camera-message"><HuntLoading /></div>}
         {(cameraState === "denied" || cameraState === "unavailable" || cameraState === "failed") && <div className="camera-message error-card"><Camera size={30} /><strong>{cameraState === "failed" ? "The hunt couldn't start" : cameraState === "unavailable" ? "Camera is unavailable" : "Camera access is needed"}</strong><span>{cameraState === "failed" ? "Check your connection and try again. If the issue continues, reopen the hunt in your phone's browser." : cameraState === "unavailable" ? "Open the hunt in your phone's browser using the secure website link." : "Allow camera access in your browser settings, then try again."}</span><button onClick={startCamera}>Try again</button></div>}
         {adminDiagnostics && <VisionDebug getSource={getVisionSource} diagnostics={diagnosticsRef} cameraState={cameraState} provider={tracking?.provider} />}
       </div>
@@ -243,7 +244,7 @@ export function ArHunt({ tracking, prizeMessage, watermark = true, venueId, plac
         <button className="capture-button" disabled={cameraState !== "ready"} onClick={takeCapture}><Camera size={28} /> Capture</button>
         {capturedUrl && <button className="last-photo-button" onClick={() => setPhotoOpen(true)}>Last photo</button>}
       </div>
-      {tracking?.provider === "8thwall" && (cameraState === "starting" || cameraState === "calibrating") && !adminDiagnostics && <div className="spatial-preflight"><LoaderCircle className="spin" size={30} /><strong>Preparing the hunt…</strong><span>Checking camera and spatial tracking.</span></div>}
+      {tracking?.provider === "8thwall" && (cameraState === "starting" || cameraState === "calibrating") && !adminDiagnostics && <div className="spatial-preflight"><HuntLoading /></div>}
       {photoOpen && capturedUrl && (
         <dialog className="capture-modal" ref={photoDialogRef} onClose={() => setPhotoOpen(false)} aria-labelledby="capture-title">
           <button className="capture-back" onClick={() => photoDialogRef.current?.close()}><ChevronLeft aria-hidden="true" size={22} /> Back to hunt</button>
