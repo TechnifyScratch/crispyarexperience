@@ -133,6 +133,15 @@ async function createCraig() {
   return group;
 }
 
+function disposeScene(root: THREE.Object3D) {
+  root.traverse((object) => {
+    if (!(object instanceof THREE.Mesh || object instanceof THREE.Points || object instanceof THREE.LineSegments)) return;
+    object.geometry.dispose();
+    const materials = Array.isArray(object.material) ? object.material : [object.material];
+    for (const material of materials) material.dispose();
+  });
+}
+
 function targetData(targets: TargetDefinition[]) {
   return targets.map((target) => ({
     imagePath: target.imageUrl,
@@ -229,7 +238,22 @@ async function mount(options: {
   onPositionOffset?: (offset: Vec3) => void;
 }): Promise<EighthWallMount | EighthWallAdminMount> {
   const diagnosticsStarted = performance.now();
-  const [XR8, craig] = await Promise.all([loadRuntime(), createCraig()]);
+  const craig = new THREE.Group();
+  const modelLoading = createCraig().then((model) => ({ model }), (error: unknown) => ({ error }));
+  const XR8 = await loadRuntime().catch((error: unknown) => {
+    void modelLoading.then((result) => {
+      if ("model" in result) disposeScene(result.model);
+    });
+    throw error;
+  });
+  let modelReady = false;
+  let stopped = false;
+  if (options.admin) {
+    const result = await modelLoading;
+    if ("error" in result) throw result.error;
+    craig.add(result.model);
+    modelReady = true;
+  }
   const canvas = options.canvas;
   let video: HTMLVideoElement | null = null;
   let scene: THREE.Scene | null = null;
@@ -240,6 +264,9 @@ async function mount(options: {
   let targetMatrix: THREE.Matrix4 | null = null;
   const targetMatrices = new Map<string, THREE.Matrix4>();
   const targetDefinitions = [...(options.targets ?? [])];
+  if (!options.admin) {
+    targetDefinitions.sort((a, b) => (b.quality ?? 0) - (a.quality ?? 0));
+  }
   const placementByTarget = new Map(targetDefinitions.filter((target) => target.placement).map((target) => [target.name, target.placement!]));
   const visibleTargets = new Set<string>();
   const candidates = new Map<string, LocalizationCandidate>();
@@ -317,16 +344,25 @@ async function mount(options: {
     options.onLocalizationProgress?.(0.9);
   };
 
+  const revealPlayerCraig = () => {
+    if (options.admin || !modelReady || !placementFinalized || !trackingNormal || craig.visible) return;
+    craig.visible = true;
+    localizedMs ??= performance.now() - diagnosticsStarted;
+    options.onLocalizationProgress?.(1);
+    options.onLocalized?.();
+  };
+
   const finalizePlayerPlacement = (supportY?: number) => {
     if (options.admin || placementFinalized || !localized || !trackingNormal) return;
     if (supportY != null && Number.isFinite(supportY)) craig.position.y = supportY;
     placementFinalized = true;
     surfaceDecisionDeadline = 0;
-    craig.visible = true;
-    localizedMs ??= performance.now() - diagnosticsStarted;
     diagnosticReason = supportY == null ? "Craig is locked to the saved position." : "Craig is grounded and locked to the verified support surface.";
-    options.onLocalizationProgress?.(1);
-    options.onLocalized?.();
+    if (!options.onDiagnostics) {
+      stablePointHistory.clear();
+      points = [];
+    }
+    revealPlayerCraig();
   };
 
   const settleCraigOnSurface = () => {
@@ -534,12 +570,12 @@ async function mount(options: {
       const xrScene = XR8.Threejs.xrScene();
       scene = xrScene.scene;
       camera = xrScene.camera;
-      xrScene.renderer.shadowMap.enabled = true;
+      xrScene.renderer.shadowMap.enabled = options.admin;
       xrScene.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
       scene.add(new THREE.HemisphereLight(0xfff4dc, 0x4a3327, 2.5));
       const key = new THREE.DirectionalLight(0xffffff, 2.8);
       key.position.set(-2, 4, 2);
-      key.castShadow = true;
+      key.castShadow = options.admin;
       scene.add(key, craig);
       if (options.admin) {
         transformControls = new TransformControls(camera, canvas);
@@ -606,10 +642,11 @@ async function mount(options: {
           options.onTrackingLost?.();
         }
         trackingNormal = nextNormal;
-        if (trackingNormal && !runtimeReadyEmitted) {
+        if (trackingNormal && modelReady && !runtimeReadyEmitted) {
           runtimeReadyEmitted = true;
           options.onReady?.();
         }
+        revealPlayerCraig();
         confirmCandidate();
       }
       const pointTime = performance.now();
@@ -617,7 +654,7 @@ async function mount(options: {
         for (const point of reality.worldPoints ?? []) adminPointHistory.set(point.id, { point, seenAt: pointTime });
         for (const [id, stored] of adminPointHistory) if (pointTime - stored.seenAt > 1800) adminPointHistory.delete(id);
         points = [...adminPointHistory.values()].map((stored) => stored.point);
-      } else {
+      } else if (!placementFinalized || options.onDiagnostics) {
         points = stablePointHistory.update(reality.worldPoints ?? [], pointTime);
       }
       settleCraigOnSurface();
@@ -653,10 +690,10 @@ async function mount(options: {
           diagnosticLastFrame = now;
         }
       }
+      if (!options.admin || !scene) return;
       const poseYaw = cameraYaw(reality.rotation);
       if (poseYaw != null) options.onPose?.(poseYaw, reality.position);
       options.onSurfacePoints?.(points.length);
-      if (!options.admin || !scene) return;
       if (!pointCloud) {
         const geometry = new THREE.BufferGeometry();
         const material = new THREE.PointsMaterial({ color: 0x77ffc3, size: 0.012, transparent: true, opacity: 0.72, sizeAttenuation: true });
@@ -680,7 +717,7 @@ async function mount(options: {
   };
 
   const bounds = canvas.getBoundingClientRect();
-  const pixelRatio = Math.min(window.devicePixelRatio || 1, 2.5);
+  const pixelRatio = Math.min(window.devicePixelRatio || 1, options.admin ? 2.5 : 2);
   canvas.width = Math.max(720, Math.round(bounds.width * pixelRatio));
   canvas.height = Math.max(960, Math.round(bounds.height * pixelRatio));
 
@@ -693,32 +730,42 @@ async function mount(options: {
   });
   const modules = [XR8.GlTextureRenderer.pipelineModule(), XR8.Threejs.pipelineModule(), XR8.XrController.pipelineModule(), sceneModule];
   const cleanup = () => {
+    stopped = true;
     transformControls?.detach();
     transformControls?.dispose();
     if (transformHelper) scene?.remove(transformHelper);
     try { XR8.stop(); } catch { /* already stopped */ }
     try { XR8.removeCameraPipelineModules(modules); } catch { /* already removed */ }
-    scene?.traverse((object) => {
-      if (!(object instanceof THREE.Mesh || object instanceof THREE.Points || object instanceof THREE.LineSegments)) return;
-      object.geometry.dispose();
-      const material = object.material;
-      if (Array.isArray(material)) material.forEach((item) => item.dispose());
-      else material.dispose();
-    });
+    disposeScene(scene ?? craig);
   };
   try {
     XR8.addCameraPipelineModules(modules);
     XR8.run({ canvas, allowedDevices: XR8.XrConfig.device().MOBILE, glContextConfig: { alpha: false, antialias: true, preserveDrawingBuffer: true } });
 
-    await new Promise<void>((resolve, reject) => {
+    const cameraLoading = new Promise<void>((resolve, reject) => {
       const started = performance.now();
       const check = () => {
+        if (stopped) return resolve();
         if (video?.videoWidth) return resolve();
         if (performance.now() - started > 15000) return reject(new Error("The spatial camera did not start."));
         requestAnimationFrame(check);
       };
       check();
     });
+    if (options.admin) {
+      await cameraLoading;
+    } else {
+      await Promise.all([cameraLoading, modelLoading.then((result) => {
+        if ("error" in result) throw result.error;
+        if (stopped) {
+          disposeScene(result.model);
+          return;
+        }
+        craig.add(result.model);
+        modelReady = true;
+        revealPlayerCraig();
+      })]);
+    }
   } catch (error) {
     cleanup();
     throw error;
