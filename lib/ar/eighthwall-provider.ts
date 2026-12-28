@@ -4,6 +4,8 @@ import { TransformControls } from "three/examples/jsm/controls/TransformControls
 import type { ImagePlacement, SpatialAnchor } from "@/lib/ar/mindar-provider";
 import type { LocalizationDiagnostics } from "@/lib/ar/diagnostics";
 import { selectHorizontalSupportPlane, StableWorldPointStore, type SpatialPoint, type SupportPlane } from "@/lib/ar/surface-reasoning";
+import { createLandmarkDetector } from "@/lib/ar/landmark-detector";
+import { locateObjects, objectsAgree, type ObjectLandmark, type ProjectedFeature } from "@/lib/ar/object-landmarks";
 
 type Vec3 = { x: number; y: number; z: number };
 type Quat = { x: number; y: number; z: number; w: number };
@@ -34,6 +36,7 @@ type PipelineModule = {
   name: string;
   onStart?: (args: { canvas: HTMLCanvasElement }) => void;
   onAttach?: (args: { video?: HTMLVideoElement; stream?: MediaStream }) => void;
+  onRender?: () => void;
   onUpdate?: (args: { processCpuResult?: { reality?: { worldPoints?: WorldPoint[]; position?: Vec3; rotation?: Quat; trackingStatus?: string; trackingReason?: string } } }) => void;
   listeners?: { event: string; process: (args: { detail: ImageEvent }) => void }[];
 };
@@ -76,6 +79,7 @@ export type EighthWallAdminMount = EighthWallMount & {
   updateCraig: (sizeM: number, yaw: number) => void;
   getPlacement: () => ImagePlacement | null;
   getAnchorPlacements: () => Omit<SpatialAnchor, "imageUrl">[];
+  getObjectLandmarks: () => ObjectLandmark[];
 };
 
 type TargetDefinition = {
@@ -248,6 +252,15 @@ async function mount(options: {
   });
   let modelReady = false;
   let stopped = false;
+  const expectedObjects = options.placement?.position.objectLandmarks ?? [];
+  let detector: ReturnType<typeof createLandmarkDetector> = null;
+  let savedObjects: ObjectLandmark[] = [];
+  let observedObjects: ObjectLandmark[] = [];
+  let objectFrameAt = -Infinity;
+  let nextObjectScan = 0;
+  let objectScanEpoch = 0;
+  let spatialTrackingNormal = false;
+  let currentPointIds = new Set<number>();
   if (options.admin) {
     const result = await modelLoading;
     if ("error" in result) throw result.error;
@@ -302,6 +315,50 @@ async function mount(options: {
   let diagnosticFrames = 0;
   let diagnosticLastFrame = performance.now();
   const relativeMatrix = new THREE.Matrix4();
+
+  // Normalize the pose without inheriting the image target's scale. Distances stay in meters.
+  function relativeToReference(objects: ObjectLandmark[], position: THREE.Vector3, rotation: THREE.Quaternion) {
+    const inverse = rotation.clone().invert();
+    return objects.map(({ label, position: world }) => {
+      const local = new THREE.Vector3(world.x, world.y, world.z).sub(position).applyQuaternion(inverse);
+      return { label, position: { x: local.x, y: local.y, z: local.z } };
+    });
+  }
+
+  function scanObjects() {
+    if (!detector?.available || !camera || !spatialTrackingNormal || placementFinalized || points.length < 15) return;
+    const reference = options.admin ? targetMatrices.get("crispy-landmark-0") : null;
+    if (options.admin && (!reference || !visibleTargets.has("crispy-landmark-0"))) return;
+    const now = performance.now();
+    if (now < nextObjectScan) return;
+    nextObjectScan = now + 500;
+    const epoch = objectScanEpoch;
+    const features: ProjectedFeature[] = [];
+    const world = new THREE.Vector3();
+    const projected = new THREE.Vector3();
+    for (const point of points) {
+      if (point.confidence <= 0 || !currentPointIds.has(point.id)) continue;
+      world.set(point.position.x, point.position.y, point.position.z);
+      const depth = -projected.copy(world).applyMatrix4(camera.matrixWorldInverse).z;
+      projected.copy(world).project(camera);
+      if (depth < 0.15 || depth > 8 || Math.abs(projected.x) > 1 || Math.abs(projected.y) > 1) continue;
+      features.push({ x: (projected.x + 1) / 2, y: (1 - projected.y) / 2, depth, position: { ...point.position } });
+    }
+    detector.scan(canvas, (detections) => {
+      if (epoch !== objectScanEpoch || performance.now() - now > 1000 || !spatialTrackingNormal || placementFinalized) return;
+      const objects = locateObjects(detections, features);
+      if (reference) {
+        const position = new THREE.Vector3();
+        const rotation = new THREE.Quaternion();
+        reference.decompose(position, rotation, new THREE.Vector3());
+        const landmarks = relativeToReference(objects, position, rotation);
+        if (landmarks.length >= 3 && landmarks.length >= savedObjects.length && objectsAgree(landmarks, landmarks)) savedObjects = landmarks;
+      } else {
+        observedObjects = objects;
+        objectFrameAt = now;
+      }
+    });
+  }
 
   craig.visible = false;
   craig.matrixAutoUpdate = true;
@@ -466,22 +523,25 @@ async function mount(options: {
         if (best) break;
       }
     }
-    if (!best && stable.length > 0) {
-      const only = stable
-        .filter((candidate) => visibleTargets.has(candidate.name))
-        .sort((a, b) => b.frames - a.frames)[0];
-      if (!only) return;
+    const only = stable.filter((candidate) => visibleTargets.has(candidate.name)).sort((a, b) => b.frames - a.frames)[0];
+    if (!best && only) {
       const elapsed = performance.now() - only.startedAt;
       const definition = targetDefinitions.find((target) => target.name === only.name);
       const legacyReady = !strictVisualMap && visibleTargets.size === 1 && only.frames >= 6 && elapsed >= 250;
-      // A dense visual map should normally resolve from agreement between two
-      // viewpoints. Some mobile image trackers expose just one target at a
-      // time, so accept one after a brief uninterrupted, high-quality pose
-      // lock. Mandatory surface grounding still runs before Craig is revealed.
       const verifiedSingleView = strictVisualMap && visibleTargets.has(only.name) &&
         (definition?.quality ?? 0) >= 0.32 && only.frames >= 6 && elapsed >= 250 &&
         now - only.lastSeenAt < 180;
       if (legacyReady || verifiedSingleView) best = only;
+    }
+
+    if (!best && strictVisualMap && now - objectFrameAt < 1000) {
+      const reference = candidates.get("crispy-landmark-0");
+      const quality = targetDefinitions.find((target) => target.name === reference?.name)?.quality ?? 0;
+      if (reference && quality >= 0.32 && visibleTargets.has(reference.name) &&
+        reference.frames >= 2 && now - reference.startedAt >= 60 && now - reference.lastSeenAt < 120 &&
+        objectsAgree(expectedObjects, relativeToReference(observedObjects, reference.position, reference.rotation))) {
+        best = reference;
+      }
     }
 
     if (best) {
@@ -623,8 +683,14 @@ async function mount(options: {
       const reality = processCpuResult?.reality;
       if (!reality) return;
       const nextNormal = reality.trackingStatus === "NORMAL" && reality.trackingReason !== "INITIALIZING";
+      spatialTrackingNormal = nextNormal;
+      if (detector?.available && !placementFinalized && performance.now() >= nextObjectScan) {
+        currentPointIds = new Set(reality.worldPoints?.map((point) => point.id));
+      }
       if (!options.admin) {
         if (trackingNormal && !nextNormal) {
+          objectScanEpoch += 1;
+          objectFrameAt = -Infinity;
           craig.visible = false;
           localized = false;
           targetVisible = false;
@@ -703,6 +769,7 @@ async function mount(options: {
       const visible = points.filter((point) => point.confidence > 0).slice(0, 900);
       pointCloud.geometry.setFromPoints(visible.map((point) => new THREE.Vector3(point.position.x, point.position.y, point.position.z)));
     },
+    onRender: scanObjects,
     listeners: [
       { event: "reality.imagefound", process: ({ detail }) => applyTarget(detail) },
       { event: "reality.imageupdated", process: ({ detail }) => { if (targetVisible || !localized) applyTarget(detail); } },
@@ -731,6 +798,7 @@ async function mount(options: {
   const modules = [XR8.GlTextureRenderer.pipelineModule(), XR8.Threejs.pipelineModule(), XR8.XrController.pipelineModule(), sceneModule];
   const cleanup = () => {
     stopped = true;
+    detector?.stop();
     transformControls?.detach();
     transformControls?.dispose();
     if (transformHelper) scene?.remove(transformHelper);
@@ -739,6 +807,9 @@ async function mount(options: {
     disposeScene(scene ?? craig);
   };
   try {
+    if (options.admin || expectedObjects.length >= 3) {
+      try { detector = createLandmarkDetector(); } catch {}
+    }
     XR8.addCameraPipelineModules(modules);
     XR8.run({ canvas, allowedDevices: XR8.XrConfig.device().MOBILE, glContextConfig: { alpha: false, antialias: true, preserveDrawingBuffer: true } });
 
@@ -793,6 +864,8 @@ async function mount(options: {
   return {
     ...base,
     setTarget: (imageUrl, width, height) => {
+      objectScanEpoch += 1;
+      savedObjects = [];
       targetDefinitions.splice(0, targetDefinitions.length, { name: "crispy-landmark-0", imageUrl, width, height });
       targetMatrices.clear();
       visibleTargets.clear();
@@ -901,6 +974,7 @@ async function mount(options: {
       const placement = placementFromTarget(matrix);
       return placement ? [{ name: target.name, ...placement }] : [];
     }),
+    getObjectLandmarks: () => savedObjects,
   };
 }
 

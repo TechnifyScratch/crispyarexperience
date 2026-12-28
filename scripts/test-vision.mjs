@@ -15,6 +15,28 @@ function load(file, mocks = {}) {
 const { ObjectTracker, coverPoint, createPatch, followPatch, distanceToBox } = load('lib/ar/object-tracking.ts');
 const surfaceReasoning = load('lib/ar/surface-reasoning.ts');
 const { StableWorldPointStore, selectHorizontalSupportPlane } = surfaceReasoning;
+const objectLandmarks = load('lib/ar/object-landmarks.ts');
+
+test('object matches tolerate about one foot of movement and reject larger shifts or ambiguous labels', () => {
+  const saved = [
+    { label: 'chair', position: { x: 0, y: 0, z: 0 } },
+    { label: 'dining table', position: { x: 1, y: 0, z: 0 } },
+    { label: 'tv', position: { x: 0, y: 1, z: 2 } },
+  ];
+  const moved = (x) => [{ ...saved[0], position: { x, y: 0, z: 0 } }, ...saved.slice(1)];
+  assert.equal(objectLandmarks.objectsAgree(saved, moved(0.30)), true);
+  assert.equal(objectLandmarks.objectsAgree(saved, moved(0.32)), false);
+  assert.equal(objectLandmarks.objectsAgree(saved, [...saved, moved(0.1)[0]]), false);
+  assert.equal(objectLandmarks.objectsAgree(saved, saved.slice(1)), false);
+});
+
+test('object distances require consistent 3D features inside the detection', () => {
+  const chair = { label: 'chair', score: 0.9, box: { x: 0.25, y: 0.25, width: 0.5, height: 0.5 } };
+  const features = Array.from({ length: 6 }, (_, i) => ({ x: 0.46 + i * 0.01, y: 0.5, depth: 2, position: { x: 0, y: 0, z: -2 } }));
+  assert.equal(objectLandmarks.locateObjects([chair], features).length, 1);
+  assert.equal(objectLandmarks.locateObjects([chair], features.slice(0, 4)).length, 0);
+  assert.equal(objectLandmarks.locateObjects([chair], features.map((point, i) => ({ ...point, depth: 1 + i * 0.4 }))).length, 0);
+});
 const detection = (x, label = 'cup') => ({ label, score: 0.9, box: { x, y: 0.25, width: 0.15, height: 0.2 } });
 
 test('two identical categories keep separate IDs and follow small movements', () => {
@@ -182,6 +204,8 @@ test('spatial diagnostics report reference stability, pose resets and failed sur
   try {
     const { mountEighthWallHunt } = load('lib/ar/eighthwall-provider.ts', {
       '@/lib/ar/surface-reasoning': surfaceReasoning,
+      '@/lib/ar/landmark-detector': { createLandmarkDetector: () => null },
+      '@/lib/ar/object-landmarks': objectLandmarks,
       'three/examples/jsm/loaders/GLTFLoader.js': { GLTFLoader: class { async loadAsync() { return { scene: new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial()) }; } } },
       'three/examples/jsm/controls/TransformControls.js': { TransformControls: class {} },
     });

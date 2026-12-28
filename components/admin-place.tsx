@@ -106,6 +106,7 @@ export function AdminPlace({ venueId, userId, maps, placements, loadError }: { v
   const [makeActive, setMakeActive] = useState(true);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [savedObjectCount, setSavedObjectCount] = useState(0);
   const [error, setError] = useState(loadError);
 
   const setSweep = useCallback((next: Sweep) => {
@@ -316,8 +317,11 @@ export function AdminPlace({ venueId, userId, maps, placements, loadError }: { v
         anchorCount: capturedAnchors.length,
         minimumAgreement: 2,
       };
+      const objectLandmarks = tracker.getObjectLandmarks();
+      if (objectLandmarks.length >= 3) nextPlacement.position.objectLandmarks = objectLandmarks;
       const { error: placementError } = await supabase.from("placements").insert({ venue_id: venueId, venue_map_id: mapId, name: name.trim(), folder, status: makeActive ? "active" : "draft", target_index: 0, position: nextPlacement.position, rotation: nextPlacement.rotation, scale: nextPlacement.scale, created_by: userId, activated_at: makeActive ? new Date().toISOString() : null });
       if (placementError) throw placementError;
+      setSavedObjectCount(objectLandmarks.length);
       setSaved(true);
       router.refresh();
     } catch (reason) {
@@ -366,7 +370,8 @@ export function AdminPlace({ venueId, userId, maps, placements, loadError }: { v
               setSaved(false);
             }}>Reset offsets</button>
           </details>
-          <p className="placement-disclosure">Green dots are real SLAM map points. The left/right pass quietly builds a five-view visual map. On player phones, at least two saved views must agree before Craig can appear.</p>
+          <p className="placement-disclosure">The sweep saves five views. Keep the main landmark and nearby furniture in view briefly to collect optional 3D object references.</p>
+          {saved && <p role="status">{savedObjectCount >= 3 ? `Saved with ${savedObjectCount} object references.` : "Saved using visual references."}</p>}
           <button className="admin-primary save-placement" disabled={saving || sweep !== "done"} onClick={savePlacement}>{saved ? <><Check size={18} /> Saved in Supabase</> : <><Save size={18} /> {saving ? "Saving…" : "Save hiding place"}</>}</button>
           <label className="placement-checkbox"><input type="checkbox" checked={makeActive} onChange={(event) => setMakeActive(event.target.checked)} /> Make this the active hiding place</label>
         </aside>

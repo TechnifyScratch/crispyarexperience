@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import type { ObjectLandmark } from "./object-landmarks";
 
 export type ImagePlacement = {
   targetIndex?: number;
@@ -13,6 +14,7 @@ export type ImagePlacement = {
     scanSpan?: number;
     snapshotUrl?: string;
     anchors?: SpatialAnchor[];
+    objectLandmarks?: ObjectLandmark[];
     visualMap?: {
       version: number;
       method: "multi-view";
