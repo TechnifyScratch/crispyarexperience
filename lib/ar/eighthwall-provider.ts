@@ -241,6 +241,7 @@ function adminHorizontalPlaneNear(worldPoints: WorldPoint[], expected: THREE.Vec
 
 async function mount(options: {
   canvas: HTMLCanvasElement;
+  trackingDots?: HTMLCanvasElement;
   targets?: TargetDefinition[];
   placement?: ImagePlacement;
   admin: boolean;
@@ -280,6 +281,8 @@ async function mount(options: {
     modelReady = true;
   }
   const canvas = options.canvas;
+  const trackingDots = options.trackingDots;
+  const dotsContext = trackingDots?.getContext("2d");
   let video: HTMLVideoElement | null = null;
   let scene: THREE.Scene | null = null;
   let camera: THREE.PerspectiveCamera | null = null;
@@ -327,6 +330,33 @@ async function mount(options: {
   let diagnosticFrames = 0;
   let diagnosticLastFrame = performance.now();
   const relativeMatrix = new THREE.Matrix4();
+  const dotPosition = new THREE.Vector3();
+  let dotsVisible = false;
+  let livePoints: WorldPoint[] = [];
+
+  function drawTrackingDots() {
+    if (!trackingDots || !dotsContext || !camera) return;
+    if (dotsVisible) dotsContext.clearRect(0, 0, trackingDots.width, trackingDots.height);
+    dotsVisible = false;
+    if (!spatialTrackingNormal || placementFinalized || !runtimeReadyEmitted) return;
+    const { width, height } = trackingDots;
+    const radius = Math.max(1.5, width / 380);
+    dotsContext.fillStyle = "#77ffc3";
+    dotsContext.beginPath();
+    let drawn = 0;
+    for (const point of livePoints) {
+      if (point.confidence <= 0) continue;
+      dotPosition.set(point.position.x, point.position.y, point.position.z).project(camera);
+      if (!(dotPosition.z >= -1 && dotPosition.z <= 1 && Math.abs(dotPosition.x) <= 1 && Math.abs(dotPosition.y) <= 1)) continue;
+      const x = (dotPosition.x + 1) * width / 2;
+      const y = (1 - dotPosition.y) * height / 2;
+      dotsContext.moveTo(x + radius, y);
+      dotsContext.arc(x, y, radius, 0, Math.PI * 2);
+      if (++drawn >= 160) break;
+    }
+    dotsContext.fill();
+    dotsVisible = drawn > 0;
+  }
 
   // Normalize the pose without inheriting the image target's scale. Distances stay in meters.
   function relativeToReference(objects: ObjectLandmark[], position: THREE.Vector3, rotation: THREE.Quaternion) {
@@ -696,6 +726,7 @@ async function mount(options: {
       if (!reality) return;
       const nextNormal = reality.trackingStatus === "NORMAL" && reality.trackingReason !== "INITIALIZING";
       spatialTrackingNormal = nextNormal;
+      if (trackingDots && !placementFinalized) livePoints = reality.worldPoints ?? [];
       if (detector?.available && !placementFinalized && performance.now() >= nextObjectScan) {
         currentPointIds = new Set(reality.worldPoints?.map((point) => point.id));
       }
@@ -720,10 +751,6 @@ async function mount(options: {
           options.onTrackingLost?.();
         }
         trackingNormal = nextNormal;
-        if (trackingNormal && modelReady && !runtimeReadyEmitted) {
-          runtimeReadyEmitted = true;
-          options.onReady?.();
-        }
         revealPlayerCraig();
         confirmCandidate();
       }
@@ -736,6 +763,10 @@ async function mount(options: {
         points = stablePointHistory.update(reality.worldPoints ?? [], pointTime);
       }
       settleCraigOnSurface();
+      if (!options.admin && trackingNormal && video?.videoWidth && !runtimeReadyEmitted) {
+        runtimeReadyEmitted = true;
+        options.onReady?.();
+      }
       if (options.onDiagnostics) {
         diagnosticFrames += 1;
         const now = performance.now();
@@ -781,7 +812,10 @@ async function mount(options: {
       const visible = points.filter((point) => point.confidence > 0).slice(0, 900);
       pointCloud.geometry.setFromPoints(visible.map((point) => new THREE.Vector3(point.position.x, point.position.y, point.position.z)));
     },
-    onRender: scanObjects,
+    onRender: () => {
+      drawTrackingDots();
+      scanObjects();
+    },
     listeners: [
       { event: "reality.imagefound", process: ({ detail }) => applyTarget(detail) },
       { event: "reality.imageupdated", process: ({ detail }) => { if (targetVisible || !localized) applyTarget(detail); } },
@@ -799,6 +833,10 @@ async function mount(options: {
   const pixelRatio = Math.min(window.devicePixelRatio || 1, options.admin ? 2.5 : 2);
   canvas.width = Math.max(720, Math.round(bounds.width * pixelRatio));
   canvas.height = Math.max(960, Math.round(bounds.height * pixelRatio));
+  if (trackingDots) {
+    trackingDots.width = canvas.width;
+    trackingDots.height = canvas.height;
+  }
 
   XR8.XrController.configure({
     disableWorldTracking: false,
@@ -810,6 +848,7 @@ async function mount(options: {
   const modules = [XR8.GlTextureRenderer.pipelineModule(), XR8.Threejs.pipelineModule(), XR8.XrController.pipelineModule(), sceneModule];
   const cleanup = () => {
     stopped = true;
+    if (trackingDots) dotsContext?.clearRect(0, 0, trackingDots.width, trackingDots.height);
     detector?.stop();
     transformControls?.detach();
     transformControls?.dispose();
@@ -829,8 +868,8 @@ async function mount(options: {
       const started = performance.now();
       const check = () => {
         if (stopped) return resolve();
-        if (video?.videoWidth) return resolve();
-        if (performance.now() - started > 15000) return reject(new Error("The spatial camera did not start."));
+        if (video?.videoWidth && (options.admin || runtimeReadyEmitted)) return resolve();
+        if (performance.now() - started > 15000) return reject(new Error("The spatial camera or world tracking did not start."));
         requestAnimationFrame(check);
       };
       check();
@@ -992,6 +1031,7 @@ async function mount(options: {
 
 export function mountEighthWallHunt(options: {
   canvas: HTMLCanvasElement;
+  trackingDots?: HTMLCanvasElement;
   imageTargetSrc: string;
   placement: ImagePlacement;
   onReady?: () => void;
@@ -1011,7 +1051,7 @@ export function mountEighthWallHunt(options: {
       placement: { position: anchor.position, rotation: anchor.rotation, scale: anchor.scale },
     }))
     : [{ name: "crispy-landmark-0", imageUrl: options.imageTargetSrc, width: 480, height: 640, placement: options.placement }];
-  return mount({ canvas: options.canvas, targets, placement: options.placement, admin: false, onReady: options.onReady, onLocalized: options.onLocalized, onTrackingLost: options.onTrackingLost, onLocalizationProgress: options.onLocalizationProgress, onDiagnostics: options.onDiagnostics }) as Promise<EighthWallMount>;
+  return mount({ ...options, targets, admin: false }) as Promise<EighthWallMount>;
 }
 
 export function mountEighthWallAdmin(options: {

@@ -183,10 +183,14 @@ test('spatial diagnostics report reference stability, pose resets and failed sur
   const THREE = requireModule('three');
   const previousWindow = globalThis.window;
   const previousPerformance = globalThis.performance;
+  const previousRaf = globalThis.requestAnimationFrame;
   let now = 0;
   let pipeline;
   let snapshots = [];
   let reveals = 0;
+  let ready = 0;
+  let dots = 0;
+  const pendingFrames = [];
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(60, 0.75, 0.01, 100);
   const xr = {
@@ -199,6 +203,7 @@ test('spatial diagnostics report reference stability, pose resets and failed sur
     run() { pipeline.onStart(); pipeline.onAttach({ video: { videoWidth: 640 } }); },
   };
   globalThis.window = { XR8: xr, devicePixelRatio: 1 };
+  globalThis.requestAnimationFrame = (callback) => pendingFrames.push(callback);
   Object.defineProperty(globalThis, 'performance', { configurable: true, value: { now: () => now } });
   let mounted;
   try {
@@ -209,15 +214,29 @@ test('spatial diagnostics report reference stability, pose resets and failed sur
       'three/examples/jsm/loaders/GLTFLoader.js': { GLTFLoader: class { async loadAsync() { return { scene: new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial()) }; } } },
       'three/examples/jsm/controls/TransformControls.js': { TransformControls: class {} },
     });
-    mounted = await mountEighthWallHunt({
+    const mounting = mountEighthWallHunt({
       canvas: { width: 384, height: 512, getBoundingClientRect: () => ({ width: 384, height: 512 }) },
+      trackingDots: { getContext: () => ({ clearRect() {}, beginPath() {}, moveTo() {}, arc() { dots++; }, fill() {} }) },
       imageTargetSrc: '/test.jpg',
       placement: { position: { x: 0, y: 0, z: 0, surface: { kind: 'horizontal', required: true, offsetM: 0, toleranceM: 0.1 } }, rotation: { x: 0, y: 0, z: 0, w: 1 }, scale: 0.3 },
       onLocalized: () => { reveals++; }, onDiagnostics: (snapshot) => snapshots.push(snapshot),
+      onReady: () => { ready++; },
     });
-    const tick = (ms = 250) => { now += ms; pipeline.onUpdate({ processCpuResult: { reality: { trackingStatus: 'NORMAL', worldPoints: [] } } }); };
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.equal(pendingFrames.length, 1);
+    pipeline.onUpdate({ processCpuResult: { reality: { trackingStatus: 'NORMAL', trackingReason: 'INITIALIZING' } } });
+    assert.equal(ready, 0);
+    pipeline.onRender();
+    assert.equal(dots, 0);
+    const tick = (ms = 250, worldPoints = []) => { now += ms; pipeline.onUpdate({ processCpuResult: { reality: { trackingStatus: 'NORMAL', worldPoints } } }); };
     const reference = (x = 0) => pipeline.listeners.find((item) => item.event === 'reality.imageupdated').process({ detail: { name: 'crispy-landmark-0', position: { x, y: 0, z: -2 }, rotation: { x: 0, y: 0, z: 0, w: 1 }, scale: 1 } });
-    tick(); assert.equal(snapshots.at(-1).stage, 'searching');
+    tick(250, [{ id: 1, confidence: 1, position: { x: 0, y: 0, z: -2 } }]);
+    assert.equal(snapshots.at(-1).stage, 'searching');
+    assert.equal(ready, 1);
+    pipeline.onRender();
+    assert.equal(dots, 1);
+    pendingFrames.shift()();
+    mounted = await mounting;
     reference(); tick(); assert.equal(snapshots.at(-1).stage, 'stabilizing');
     reference(0.3); tick(); assert.equal(snapshots.at(-1).poseResets, 1);
     assert.match(snapshots.at(-1).lastReset, /30.0 cm/);
@@ -233,6 +252,7 @@ test('spatial diagnostics report reference stability, pose resets and failed sur
   } finally {
     mounted?.cleanup();
     globalThis.window = previousWindow;
+    globalThis.requestAnimationFrame = previousRaf;
     Object.defineProperty(globalThis, 'performance', { configurable: true, value: previousPerformance });
     snapshots = [];
   }

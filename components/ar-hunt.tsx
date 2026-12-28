@@ -12,7 +12,7 @@ import { createBrowserSupabase } from "@/lib/supabase/browser";
 
 const VisionDebug = dynamic(() => import("@/components/vision-debug"), { ssr: false });
 
-type CameraState = "idle" | "starting" | "calibrating" | "ready" | "denied" | "unavailable" | "failed";
+type CameraState = "idle" | "starting" | "ready" | "denied" | "unavailable" | "failed";
 type ArHuntProps = {
   tracking?: { imageTargetSrc: string; targetIndex: number; placement: ImagePlacement; provider?: string };
   prizeMessage?: string;
@@ -33,6 +33,7 @@ export function ArHunt({ tracking, prizeMessage, watermark = true, venueId, plac
   const hostRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const overlayRef = useRef<HTMLCanvasElement>(null);
+  const trackingDotsRef = useRef<HTMLCanvasElement>(null);
   const captureVideoRef = useRef<HTMLVideoElement | null>(null);
   const captureCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const captureLogoRef = useRef<HTMLImageElement | null>(null);
@@ -67,7 +68,7 @@ export function ArHunt({ tracking, prizeMessage, watermark = true, venueId, plac
   }, []);
 
   const startCamera = useCallback(async () => {
-    if (cameraState === "starting" || cameraState === "calibrating" || cameraState === "ready") return;
+    if (cameraState === "starting" || cameraState === "ready") return;
     setCameraState("starting");
     if (!navigator.mediaDevices?.getUserMedia) { setCameraState("unavailable"); return; }
     try {
@@ -75,22 +76,22 @@ export function ArHunt({ tracking, prizeMessage, watermark = true, venueId, plac
         if (tracking.provider === "8thwall") {
           const canvas = overlayRef.current;
           if (!canvas) throw new Error("Spatial canvas is unavailable.");
-          let spatialReady = false;
+          combinedCanvasRef.current = true;
+          captureCanvasRef.current = canvas;
           const { mountEighthWallHunt } = await import("@/lib/ar/eighthwall-provider");
           const mounted = await mountEighthWallHunt({
             canvas,
+            trackingDots: trackingDotsRef.current ?? undefined,
             ...tracking,
-            onReady: () => { spatialReady = true; setCameraState("ready"); },
+            onReady: () => setCameraState("ready"),
             onLocalized: () => { setLocalizationProgress(1); showTarget(); },
             onTrackingLost: () => { setLocalizationProgress(0); setTargetVisible(false); },
             onLocalizationProgress: setLocalizationProgress,
             onDiagnostics: adminDiagnostics ? (snapshot) => { diagnosticsRef.current = snapshot; } : undefined,
           });
-          combinedCanvasRef.current = true;
           captureVideoRef.current = mounted.video;
           captureCanvasRef.current = mounted.canvas;
           rendererCleanupRef.current = mounted.cleanup;
-          setCameraState(spatialReady ? "ready" : "calibrating");
           return;
         }
         const { mountMindArHunt } = await import("@/lib/ar/mindar-provider");
@@ -234,6 +235,7 @@ export function ArHunt({ tracking, prizeMessage, watermark = true, venueId, plac
       <div className="ar-camera-frame" ref={hostRef}>
         <video ref={videoRef} className={`camera-feed ${tracking && tracking.provider !== "8thwall" ? "provider-placeholder" : ""}`} muted playsInline />
         <canvas ref={overlayRef} className={`ar-overlay ${tracking && tracking.provider !== "8thwall" ? "provider-placeholder" : ""}`} />
+        {tracking?.provider === "8thwall" && <canvas ref={trackingDotsRef} className="pointer-events-none z-[2]" aria-hidden="true" />}
         {tracking && cameraState === "ready" && !targetVisible && <div className="scan-prompt">{localizationProgress > 0 ? `Recognizing the area… ${Math.round(localizationProgress * 100)}%` : "Look around slowly…"}</div>}
         {tracking?.provider === "8thwall" && <a className="eighthwall-credit" href="https://www.8thwall.org/" target="_blank" rel="noreferrer">Powered by 8th Wall</a>}
         {cameraState === "starting" && tracking?.provider !== "8thwall" && <div className="camera-message"><HuntLoading /></div>}
@@ -244,7 +246,7 @@ export function ArHunt({ tracking, prizeMessage, watermark = true, venueId, plac
         <button className="capture-button" disabled={cameraState !== "ready"} onClick={takeCapture}><Camera size={28} /> Capture</button>
         {capturedUrl && <button className="last-photo-button" onClick={() => setPhotoOpen(true)}>Last photo</button>}
       </div>
-      {tracking?.provider === "8thwall" && (cameraState === "starting" || cameraState === "calibrating") && !adminDiagnostics && <div className="spatial-preflight"><HuntLoading /></div>}
+      {tracking?.provider === "8thwall" && (cameraState === "idle" || cameraState === "starting") && !adminDiagnostics && <div className="spatial-preflight"><HuntLoading /></div>}
       {photoOpen && capturedUrl && (
         <dialog className="capture-modal" ref={photoDialogRef} onClose={() => setPhotoOpen(false)} aria-labelledby="capture-title">
           <button className="capture-back" onClick={() => photoDialogRef.current?.close()}><ChevronLeft aria-hidden="true" size={22} /> Back to hunt</button>
