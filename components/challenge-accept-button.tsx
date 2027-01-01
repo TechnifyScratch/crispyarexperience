@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { vibrate } from "@/lib/haptics";
+import { requestHuntCameraPermission } from "@/lib/ar/camera-permission";
 
 export function ChallengeAcceptButton() {
   const router = useRouter();
@@ -19,6 +20,7 @@ export function ChallengeAcceptButton() {
   function acceptChallenge() {
     if (accepting) return;
 
+    requestHuntCameraPermission();
     setAccepting(true);
     vibrate([18, 40, 28]);
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;

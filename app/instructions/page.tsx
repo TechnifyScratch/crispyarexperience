@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 };
 
 const steps = [
-  { icon: ShieldCheck, title: "Tap Allow", text: "This lets the hunt use your camera." },
+  { icon: ShieldCheck, title: "Allow the camera", text: "If your phone asks, tap Allow." },
   { icon: ScanSearch, title: "Look for Craig", text: "Move your phone slowly to look around." },
   { icon: Camera, title: "Tap Capture", text: "Show your picture at the counter when you order." },
 ];

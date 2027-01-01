@@ -3,10 +3,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Camera, ChevronLeft, Download, LoaderCircle, Share2 } from "lucide-react";
 import dynamic from "next/dynamic";
+import NextImage from "next/image";
 import type { LocalizationDiagnostics } from "@/lib/ar/diagnostics";
 import type { ImagePlacement } from "@/lib/ar/mindar-provider";
 import { vibrate } from "@/lib/haptics";
 import { captureLogoSrc, stampCapture } from "@/lib/ar/capture-watermark";
+import { takeHuntCameraPermissionResult } from "@/lib/ar/camera-permission";
 import { HuntLoading } from "@/components/hunt-loading";
 import { createBrowserSupabase } from "@/lib/supabase/browser";
 
@@ -72,6 +74,10 @@ export function ArHunt({ tracking, prizeMessage, watermark = true, venueId, plac
     setCameraState("starting");
     if (!navigator.mediaDevices?.getUserMedia) { setCameraState("unavailable"); return; }
     try {
+      if (await takeHuntCameraPermissionResult() === false) {
+        setCameraState("denied");
+        return;
+      }
       if (tracking && hostRef.current) {
         if (tracking.provider === "8thwall") {
           const canvas = overlayRef.current;
@@ -237,7 +243,14 @@ export function ArHunt({ tracking, prizeMessage, watermark = true, venueId, plac
         <canvas ref={overlayRef} className={`ar-overlay ${tracking && tracking.provider !== "8thwall" ? "provider-placeholder" : ""}`} />
         {tracking?.provider === "8thwall" && <canvas ref={trackingDotsRef} className="pointer-events-none z-[2]" aria-hidden="true" />}
         {tracking && cameraState === "ready" && !targetVisible && <div className="scan-prompt">{localizationProgress > 0 ? `Recognizing the area… ${Math.round(localizationProgress * 100)}%` : "Look around slowly…"}</div>}
-        {tracking?.provider === "8thwall" && <a className="eighthwall-credit" href="https://www.8thwall.org/" target="_blank" rel="noreferrer">Powered by 8th Wall</a>}
+        {tracking?.provider === "8thwall" && (
+          <div className="eighthwall-credit flex items-center gap-2">
+            <span className="relative block h-[11px] w-[31px] overflow-hidden">
+              <NextImage src="/images/restar-logo.png" alt="Restar" width={64} height={64} className="absolute left-[-17px] top-[-27px] max-w-none" />
+            </span>
+            <a href="https://www.8thwall.org/" target="_blank" rel="noreferrer">Powered by 8th Wall</a>
+          </div>
+        )}
         {cameraState === "starting" && tracking?.provider !== "8thwall" && <div className="camera-message"><HuntLoading /></div>}
         {(cameraState === "denied" || cameraState === "unavailable" || cameraState === "failed") && <div className="camera-message error-card"><Camera size={30} /><strong>{cameraState === "failed" ? "The hunt couldn't start" : cameraState === "unavailable" ? "Camera is unavailable" : "Camera access is needed"}</strong><span>{cameraState === "failed" ? "Check your connection and try again. If the issue continues, reopen the hunt in your phone's browser." : cameraState === "unavailable" ? "Open the hunt in your phone's browser using the secure website link." : "Allow camera access in your browser settings, then try again."}</span><button onClick={startCamera}>Try again</button></div>}
         {adminDiagnostics && <VisionDebug getSource={getVisionSource} diagnostics={diagnosticsRef} cameraState={cameraState} provider={tracking?.provider} />}
